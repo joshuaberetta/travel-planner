@@ -398,6 +398,10 @@ def office_joining(request):
         try:
             if do in ("invite", "invite_again"):
                 said = leads.invite(me, pk, do == "invite_again")
+            elif do == "invite_address":
+                said = leads.invite_address(
+                    me, request.POST.get("email"), request.POST.get("language", "")
+                )
             elif do in ("aside", "waiting"):
                 said = leads.set_person(me, pk, do)
             else:

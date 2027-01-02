@@ -76,6 +76,8 @@ def _target(kind: str, payload: dict):
     if what == "waitlist":
         from . import leads
 
+        if payload.get("email"):
+            return leads.typed(payload["email"], payload.get("language"))
         return leads.find_person(payload.get("id"))
     model = Happening if what == "event" else Adventure
     try:
@@ -303,6 +305,8 @@ def _carry_out(p: Proposal, by=None) -> str:
     if p.kind == Kind.WAITLIST_INVITE:
         from . import leads
 
+        if p.payload.get("email"):
+            return leads.invite_address(by, p.payload["email"], p.payload.get("language"))
         return leads.invite(by, target.pk, p.payload.get("again") is True)
     if p.kind in (Kind.SUSPEND, Kind.RESTORE):
         return suspend(by, target, p.kind == Kind.SUSPEND)
@@ -363,6 +367,8 @@ def _recipient(p: Proposal) -> str:
         return ""
     from . import leads
 
+    if p.payload.get("email"):
+        return str(p.payload["email"]).strip().lower()
     try:
         return leads.find_person(p.payload.get("id")).email
     except ServiceError:

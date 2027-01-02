@@ -196,12 +196,20 @@ def _title(subject: str) -> str:
     return subject[len(prefix) :] if prefix and subject.startswith(prefix) else subject
 
 
+def _replies(message) -> None:
+    """Send replies to the contact address, unless the message names another."""
+    named = any(h.lower() == "reply-to" for h in message.extra_headers)
+    if settings.EMAIL_REPLY_TO and not message.reply_to and not named:
+        message.reply_to = [settings.EMAIL_REPLY_TO]
+
+
 class EmailMessage(EmailMultiAlternatives):
     """Django's EmailMessage, with the HTML made from its text."""
 
     def __init__(self, subject="", body="", *args, buttons=None, headings=(), **kwargs):
         body = signed(body)
         super().__init__(subject, body, *args, **kwargs)
+        _replies(self)
         self.attach_alternative(html(_title(subject), body, buttons, headings), "text/html")
 
 
@@ -211,6 +219,7 @@ def send_mail(subject, message, from_email, recipient_list, **look) -> int:
 
 def with_html(message):
     """A message someone else made (allauth's), given the HTML too."""
+    _replies(message)
     if getattr(message, "alternatives", None):
         return message
     body = signed(message.body)

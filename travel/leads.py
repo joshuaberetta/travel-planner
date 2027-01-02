@@ -18,12 +18,14 @@ from datetime import timedelta
 from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Case, Exists, OuterRef, Q, Value, When
 from django.utils import timezone, translation
 
 from . import invites, limits, notify, office, push, vee, wall
-from .language import ENGLISH
+from .language import ENGLISH, known
 from .models import Invite, NewsletterSubscriber, ProviderLead
 from .pages import url
 from .services import NotFound, ServiceError
@@ -95,6 +97,8 @@ def _person(s, invite) -> dict:
         "email": s.email,
         "joined_list": _day(s.created),
         "confirmed": _day(s.confirmed_at),
+        "typed_in": s.typed_in,
+        "gets_newsletter": bool(s.confirmed_at and not s.unsubscribed_at),
         "language": dict(settings.LANGUAGES)[notify.language_of(s.language)],
         "source": " · ".join(x for x in (s.source, s.campaign) if x),
         "status": s.status,
@@ -161,7 +165,60 @@ def can_invite(person, again: bool) -> None:
         raise ServiceError("They have already been invited. To send another, choose Invite again.")
 
 
-def invite(by, pk, again: bool = False) -> str:
+def _address(raw) -> str:
+    email = str(raw or "").strip().lower()
+    try:
+        validate_email(email)
+    except ValidationError:
+        raise ServiceError("That isn't an email address.") from None
+    if len(email) > 254:
+        raise ServiceError("That address is too long.")
+    return email
+
+
+def _language(raw) -> str:
+    if raw and not known(raw):
+        raise ServiceError(f"language is one of: {', '.join(dict(settings.LANGUAGES))}.")
+    return known(raw) or ENGLISH
+
+
+def _unasked(person) -> None:
+    """Someone the owner vouches for needn't have confirmed the address first."""
+    if person.status == "unconfirmed":
+        person.status = "waiting"
+
+
+def typed(email, language: str = "") -> NewsletterSubscriber:
+    """The entry for an address the owner typed: theirs on the list, or a new
+    one, not saved. Raises when they can't be invited."""
+    email, language = _address(email), _language(language)
+    person = waitlist().filter(email__iexact=email).first()
+    if person is None:
+        person = NewsletterSubscriber(email=email, language=language, typed_in=True)
+        has_one = get_user_model().objects.filter(wall.real(), email__iexact=email).exists() or (
+            EmailAddress.objects.filter(email__iexact=email, verified=True).exists()
+        )
+        person.status = "joined" if has_one else "waiting"
+    _unasked(person)
+    can_invite(person, False)
+    return person
+
+
+def invite_address(by, email, language: str = "") -> str:
+    """Invite someone by their address, whether or not they are on the list.
+    The link makes an account and nothing else."""
+    _need(by)
+    with transaction.atomic():
+        person = typed(email, language)
+        if person.pk is None:
+            # Pressed twice, the second finds the first one's entry, and waits for it.
+            person, _new = NewsletterSubscriber.objects.get_or_create(
+                email=person.email, defaults={"language": person.language, "typed_in": True}
+            )
+        return invite(by, person.pk, typed_address=True)
+
+
+def invite(by, pk, again: bool = False, typed_address: bool = False) -> str:
     """Email one person on the list a link to make an account. A second one
     has to be asked for as such; it replaces the link in the first."""
     _need(by)
@@ -169,6 +226,8 @@ def invite(by, pk, again: bool = False) -> str:
         # One at a time, so that two presses can't both be the first.
         NewsletterSubscriber.objects.select_for_update().filter(pk=_pk(pk)).first()
         person = find_person(pk)
+        if typed_address:
+            _unasked(person)
         can_invite(person, again)
         token, now = secrets.token_urlsafe(24), timezone.now()
         sent = Invite.objects.filter(subscriber=person).order_by("-created").first()
@@ -195,7 +254,12 @@ def set_person(by, pk, status: str) -> str:
     )
     log.info("waiting list subscriber=%s %s by user=%s", person.pk, status, by.pk)
     if status == "aside":
-        return f"Set {person.email} aside. They hear nothing of it."
+        said = f"Set {person.email} aside. They hear nothing of it."
+        if person.status == "invited":
+            said += " The link they were sent doesn't work until you put them back."
+        if person.confirmed_at and not person.unsubscribed_at:
+            said += " They still get the newsletter."
+        return said
     return f"Put {person.email} back on the list."
 
 
@@ -294,6 +358,7 @@ def page(get) -> dict:
         "one": bool(w or p),
         "invites_on": invites.invites_enabled(),
         "days": settings.INVITE_DAYS,
+        "languages": [list(pair) for pair in settings.LANGUAGES],
         "urls": {"office": url("office"), "all": url("office_joining")},
     }
 
@@ -323,7 +388,7 @@ def made_account(subscriber) -> None:
     _tell(
         "waitlist-in",
         subscriber.pk,
-        "Someone you invited from the waiting list made their account",
+        "Someone you invited made their account",
         "Waiting list",
     )
 

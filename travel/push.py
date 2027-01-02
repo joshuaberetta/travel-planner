@@ -118,7 +118,11 @@ def subject() -> str:
     given = settings.VAPID_SUBJECT.strip()
     if given.startswith("https://"):
         return given
-    for text in (given.removeprefix("mailto:"), settings.DEFAULT_FROM_EMAIL):
+    for text in (
+        given.removeprefix("mailto:"),
+        settings.CONTACT_EMAIL,
+        settings.DEFAULT_FROM_EMAIL,
+    ):
         if found := _MAILBOX.search(text):
             return "mailto:" + found[0]
     return "https://" + (urlsplit(settings.SITE_URL).hostname or "localhost")

@@ -1,6 +1,6 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate trimmed %}Hi,{% endblocktranslate %}
 
-{% blocktranslate trimmed %}You left this address on the {{ site }} homepage to hear when you could join. Now you can.{% endblocktranslate %}
+{% if asked %}{% blocktranslate trimmed %}You left this address on the {{ site }} homepage to hear when you could join. Now you can.{% endblocktranslate %}{% else %}{% blocktranslate trimmed %}You are invited to try {{ site }}, an app for planning your travels and seeing when you and your friends are in the same place.{% endblocktranslate %}{% endif %}
 
 {% blocktranslate trimmed %}Create your account here (the link works once, for {{ days }} days):{% endblocktranslate %}
 {{ url }}

@@ -11531,6 +11531,11 @@ msgstr "ستتقاطع مساراتك مع مسارات من تتابعهم:"
 msgid "You are at the table too: one fewer at most."
 msgstr "أنت أيضًا على الطاولة: واحد أقل على الأكثر."
 
+#: templates/travel/email/waitlist_invite.txt
+#, python-format
+msgid "You are invited to try %(site)s, an app for planning your travels and seeing when you and your friends are in the same place."
+msgstr "ندعوك إلى تجربة %(site)s، وهو تطبيق لتخطيط رحلاتك ومعرفة متى تكون أنت وأصدقاؤك في المكان نفسه."
+
 #: templates/legal/privacy.html
 msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
 msgstr "يمكنك أيضًا أن تطلب منا بالبريد الإلكتروني نسخة أو تصحيحًا أو حذفًا، أو أن تعترض؛ ويمكنك تقديم شكوى إلى هيئة حماية البيانات المختصة لديك."

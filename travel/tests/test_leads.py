@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.cache import cache
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -290,3 +291,122 @@ class NoticeTests(Base):
         self.assertIn("office", push.kinds(self.boss))
         self.assertNotIn("office", push.kinds(self.staff))
         self.assertNotIn("office", push.kinds(self.robin))
+
+
+class Joining(Base):
+    def link(self, email="ana@example.com"):
+        return re.search(r"https?://[^/]+(/invite/\S+/)", self.sent_to(email)[-1].body).group(1)
+
+    def sign_up(self):
+        password = "a-long-pass-123"
+        return self.guest.post(
+            reverse("account_signup"),
+            {"email": "ana@example.com", "username": "ana"}
+            | {"password1": password, "password2": password},
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.guest = self.client_class()
+
+
+class AsideTests(Joining):
+    def test_the_link_waits_until_they_are_put_back(self):
+        ana = self.on_list()
+        self.act("invite", ana.pk)
+        link = self.link()
+        said = self.client.post(self.url, {"do": "aside", "id": ana.pk}, follow=True)
+        self.assertContains(said, "They still get the newsletter.")
+        self.assertEqual(self.guest.get(link).status_code, 404)
+        self.assertContains(self.guest.get(reverse("account_signup")), "Sign-up is by invitation")
+        self.act("waiting", ana.pk)
+        self.assertRedirects(self.guest.get(link), reverse("account_signup"))
+        # Set aside while they fill in the form.
+        self.act("aside", ana.pk)
+        self.assertContains(self.sign_up(), "Sign-up is by invitation")
+        self.assertFalse(User.objects.filter(username="ana").exists())
+        self.act("waiting", ana.pk)
+        self.sign_up()
+        self.assertTrue(User.objects.filter(username="ana").exists())
+
+    def test_they_keep_the_newsletter(self):
+        ana = self.on_list()
+        self.act("aside", ana.pk)
+        self.assertIn(ana, office.readers())
+
+
+class ByAddressTests(Joining):
+    def invite(self, email="ana@example.com", language="en"):
+        data = {"do": "invite_address", "email": email, "language": language}
+        return self.client.post(self.url, data, follow=True)
+
+    def row(self):
+        return pages.props(self.client, self.url)["waitlist"]["people"][0]
+
+    def test_it_makes_an_account_and_nothing_else(self):
+        self.invite(" Ana@Example.com ", "es")
+        self.assertContains(self.invite(), "already been invited")  # pressed twice
+        (msg,) = mail.outbox
+        self.assertEqual(msg.to, ["ana@example.com"])
+        self.assertIn("Te invitamos a probar", msg.body)
+        self.assertNotIn("boss", msg.body)
+        self.assertEqual((self.row()["status"], self.row()["typed_in"]), ("invited", True))
+        self.guest.get(self.link())
+        self.sign_up()
+        self.assertEqual(self.row()["status"], "joined")
+        self.assertFalse(Follow.objects.exists())
+
+    def test_they_are_not_on_the_newsletter(self):
+        self.invite()
+        self.assertFalse(office.readers().exists())
+        call_command("send_newsletter_confirmations")
+        self.assertEqual(len(mail.outbox), 1)
+        said = self.client.post(self.url, {"do": "aside", "id": self.row()["id"]}, follow=True)
+        self.assertNotContains(said, "They still get")
+        self.assertFalse(self.row()["gets_newsletter"])
+        self.assertEqual(self.guest.get(self.link()).status_code, 404)
+        # Joining the list themselves later works as for anyone.
+        self.guest.post("/newsletter/", {"email": "ana@example.com"})
+        self.assertIn("Confirm", self.sent_to("ana@example.com")[-1].subject)
+
+    def test_someone_on_the_list_keeps_their_entry(self):
+        self.on_list(language="fr")
+        self.on_list("bo@example.com", confirmed=False)
+        self.invite()
+        self.invite("bo@example.com")
+        self.assertEqual(NewsletterSubscriber.objects.count(), 2)
+        self.assertIn("Votre invitation", self.sent_to("ana@example.com")[0].subject)
+        # Nobody has confirmed this one, so it doesn't say that they asked.
+        self.assertNotIn("You left this address", self.sent_to("bo@example.com")[0].body)
+
+    def test_who_gets_none(self):
+        now = timezone.now()
+        User.objects.filter(pk=self.robin.pk).update(email="robin@example.com")
+        self.on_list("c@example.com", set_aside_at=now)
+        self.on_list("d@example.com", unsubscribed_at=now)
+        for email, why in (
+            ("robin@example.com", "already have an account"),
+            ("c@example.com", "set aside"),
+            ("d@example.com", "no more emails"),
+            ("nonsense", "an email address"),
+        ):
+            self.assertContains(self.invite(email), why)
+        with mock.patch("travel.notify.send_mail", side_effect=OSError):
+            self.invite()
+        for user in (self.staff, self.robin):
+            self.client.force_login(user)
+            self.assertEqual(self.invite().status_code, 404)
+        self.assertEqual((mail.outbox, Invite.objects.count()), ([], 0))
+        self.assertEqual(NewsletterSubscriber.objects.count(), 2)
+
+    def test_an_agent_proposes_an_address(self):
+        payload = {"email": "ana@example.com", "language": "fr"}
+        self.call(
+            "office_propose", kind="waitlist_invite", title="Invite a tester", payload=payload
+        )
+        self.assertEqual(self.sent_to("ana@example.com"), [])
+        self.assertFalse(NewsletterSubscriber.objects.exists())
+        p = Proposal.objects.get()
+        self.assertEqual(office.queue(self.boss)["waiting"][0]["recipient"], "ana@example.com")
+        self.client.post(reverse("travel:office"), {"do": "approve", "id": p.pk})
+        self.assertIn("Nous vous invitons", self.sent_to("ana@example.com")[0].body)

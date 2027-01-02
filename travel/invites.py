@@ -27,10 +27,13 @@ def invites_enabled() -> bool:
 
 
 def pending(qs=None):
-    """Invites not yet used and not expired."""
+    """Invites not yet used and not expired. One to somebody the owner has
+    since set aside (travel.leads) waits until they are put back."""
     qs = Invite.objects.all() if qs is None else qs
     cutoff = timezone.now() - timedelta(days=settings.INVITE_DAYS)
-    return qs.filter(accepted_at__isnull=True, created__gte=cutoff)
+    return qs.filter(
+        accepted_at__isnull=True, created__gte=cutoff, subscriber__set_aside_at__isnull=True
+    )
 
 
 def create(inviter, email, contact=None) -> tuple[Invite | None, str | None]:
