@@ -38,3 +38,17 @@ test("both come and go as a stay is chosen and taken off", () => {
   fireEvent.change(at(el, "stay"), { target: { value: "" } });
   expect([at(el, "trip").tagName, at(el, "visibility").tagName]).toEqual(["SELECT", "SELECT"]);
 });
+
+test("the only person there is isn't asked for, on an event as on a stay", () => {
+  for (const kind of ["event", "stay"] as const) {
+    const one = form("");
+    one.fields.person = { ...one.fields.person, type: "select", value: "7", choices: [["7", "Kit"]] } as F;
+    one.fields.visibility = { ...one.fields.visibility, choices: [["private", "Only me"], ["friends", "People I let follow me (at the level I chose)"]] } as F;
+    one.fields.companions = field("companions");
+    const el = render(<ItemForm kind={kind} heading="New" form={one} groups={[]} group_levels={[]} cancel="/" no_followers />).container;
+    expect([at(el, "person").type, at(el, "person").value]).toEqual(["hidden", "7"]);
+    expect(el.textContent).toContain("Nobody follows you yet");
+    expect(el.textContent).not.toContain("at the level I chose");
+    cleanup();
+  }
+});

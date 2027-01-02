@@ -60,7 +60,8 @@ export function When({ form }: { form: DjangoForm }) {
 
   return (
     <div className="form-grid" onChange={change}>
-      <Field field={date_precision} />
+      {/* Its hint is about guessing dates: a month asks for none. */}
+      <Field field={date_precision}>{precision === "month" ? "" : undefined}</Field>
       {precision === "month" ? (
         <>
           <input type="hidden" name={start_date.html_name} value={start} />

@@ -7,9 +7,13 @@ instead, with hot reloading. With neither (tests), pages get no scripts.
 
 import hashlib
 import json
+import re
+import shutil
 from functools import lru_cache
+from pathlib import Path
 
 from django.conf import settings
+from django.http import FileResponse, Http404
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
@@ -96,3 +100,48 @@ def scripts() -> str:
     return mark_safe(
         preload + format_html('<script type="module" src="{}"></script>', _url(entry["file"]))
     )
+
+
+# --- While one version takes over from another --------------------------------
+#
+# For a moment both answer (deploy/travel-deploy.sh), and a page from one can ask
+# the other for its styles. So each version leaves its files where both can reach
+# them, and sends the other's on request. Two builds are kept, never more.
+
+
+def _shared() -> Path:
+    return Path(settings.MEDIA_ROOT) / "builds"
+
+
+def keep() -> bool:
+    """Leave this build's files for the version before or after it to send.
+    Run on every start (deploy/entrypoint.sh); the same build changes nothing."""
+    built, shared = settings.FRONTEND_DIST / "assets", _shared()
+    now, before, new = shared / "now", shared / "before", shared / "new"
+    if not built.is_dir():
+        return False
+    if now.is_dir() and {p.name for p in now.iterdir()} == {p.name for p in built.iterdir()}:
+        return False
+    shutil.rmtree(new, ignore_errors=True)
+    shutil.copytree(built, new)
+    shutil.rmtree(before, ignore_errors=True)
+    if now.is_dir():
+        now.rename(before)
+    new.rename(now)
+    return True
+
+
+def other_build(request, name: str):
+    """A file this build doesn't have: WhiteNoise sends the ones it does, and
+    never lets a request for them come this far."""
+    if re.fullmatch(r"[\w-][\w.-]*", name, re.ASCII):
+        for build in ("now", "before"):
+            try:
+                file = (_shared() / build / name).open("rb")
+            except OSError:
+                continue
+            response = FileResponse(file)
+            response["Cache-Control"] = "max-age=315360000, public, immutable"
+            response["Access-Control-Allow-Origin"] = "*"
+            return response
+    raise Http404

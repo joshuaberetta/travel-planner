@@ -39,3 +39,13 @@ test("what was saved over several months stays as it was", () => {
   expect(el.querySelectorAll("fieldset").length).toBe(2);
   expect(sent(el)).toMatchObject({ start_date: "2027-04-01", end_date: "2027-06-30" });
 });
+
+test("the hint about guessing dates is not there for a month", () => {
+  const hint = { ...field("date_precision", "exact", "select"), help: "give your best guess" };
+  const el = render(<form><When form={{ fields: { start_date: field("start_date", ""), end_date: field("end_date", ""), date_precision: hint }, order: [], errors: [] } as unknown as DjangoForm} /></form>).container;
+  expect(el.textContent).toContain("best guess");
+  pick(el, "date_precision", "month");
+  expect(el.textContent).not.toContain("best guess");
+  pick(el, "date_precision", "exact");
+  expect(el.textContent).toContain("best guess");
+});

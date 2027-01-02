@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FeedEvent, FeedStay } from "../types";
 import { DAY, utc } from "../lib/time";
-import { bunches, countMarks, initialView, meetLabel, meetings, nights, titledMarks } from "./Journey";
+import { bunches, countMarks, firstNamed, initialView, meetLabel, meetings, nights, titledMarks } from "./Journey";
 
 const stay = (id: number, person: number, start: string, end: string, lat: number, lng: number, overlap = true): FeedStay => ({
   id, person, level: "full", start, end, end_exclusive: end, date_precision: "exact", dates_label: "", title: "", category: "personal",
@@ -9,6 +9,14 @@ const stay = (id: number, person: number, start: string, end: string, lat: numbe
 });
 
 describe("timeline", () => {
+  it("leaves the name off a month whose last days are too short for it", () => {
+    const months = [utc("2026-12-01"), utc("2027-01-01"), utc("2027-02-01")];
+    const from = (day: string, px: number) => (ms: number) => Math.max(0, ((ms - utc(day)) / DAY) * px);
+    expect(firstNamed(months, from("2026-12-29", 6))).toBe(1);
+    expect(firstNamed(months, from("2026-12-15", 6))).toBe(0);
+    expect(firstNamed(months.slice(0, 1), from("2026-12-29", 6))).toBe(0);
+  });
+
   it("counts nights", () => {
     expect(nights({ start: "2027-01-08", end: "2027-02-12" })).toBe(35);
     expect(nights({ start: "2027-03-01", end: "2027-03-01" })).toBe(0);

@@ -561,6 +561,13 @@ export function bunches<T>(items: T[], at: (item: T) => number, gap = BUNCH): T[
 
 const SCALES = [3, 6, 11];   // px per day
 const COLUMNS = 3;
+const MONTH_NAME = 42;   // px: a month's name with its year under it
+
+/** The first month with room for its name. The last days of the one before
+    today's would have theirs lie on the next, so they go without. */
+export function firstNamed(months: number[], y: (ms: number) => number): number {
+  return months.length > 1 && y(months[1]) < MONTH_NAME ? 1 : 0;
+}
 
 function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Props) {
   const [scale, setScale] = useState(1);
@@ -577,6 +584,7 @@ function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Pr
   const end = Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 1);
   const y = (ms: number) => Math.max(0, ((ms - start) / DAY) * px);
   const months = monthStarts({ start, end: end - DAY });
+  const named = firstNamed(months, y);
   const together = useMemo(() => meetings(feed.stays), [feed]);
   // Three people side by side is what a phone can hold: your column stays, the others move along beside it.
   const fixed = feed.people[0]?.is_me ? 1 : 0;
@@ -635,7 +643,7 @@ function Down({ feed, today, blocks = [], past = false, from = "", to = "" }: Pr
               const d = new Date(at);
               return (
                 <div key={at} className={`jr-month${d.getUTCMonth() % 2 ? "" : " odd"}`} style={{ top: Math.max(0, y(at)), height: y(months[i + 1] ?? end) - Math.max(0, y(at)) }}>
-                  <span>{monthName(d.getUTCMonth())}{(d.getUTCMonth() === 0 || i === 0) && <small>{d.getUTCFullYear()}</small>}</span>
+                  {i >= named && <span>{monthName(d.getUTCMonth())}{(d.getUTCMonth() === 0 || i === named) && <small>{d.getUTCFullYear()}</small>}</span>}
                 </div>
               );
             })}

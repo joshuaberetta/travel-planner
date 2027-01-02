@@ -1117,7 +1117,7 @@ msgstr "Una parada fija se queda donde está cuando se comparan órdenes."
 
 #: travel/dashboard.py
 msgid "A friend you travel with. You each choose what the other sees, and you hear when your plans cross."
-msgstr "Alguien con quien viajas. Cada uno elige lo que ve el otro, y te enteras cuando vuestros planes coinciden."
+msgstr "Alguien con quien viajas. Cada uno elige lo que ve el otro, y te enteras cuando sus planes coinciden con los tuyos."
 
 #: travel/forms.py
 msgid "A friend's stay this close to yours counts as an overlap."

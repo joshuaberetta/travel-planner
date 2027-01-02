@@ -42,9 +42,10 @@ docker compose exec -T db pg_dump -U "${POSTGRES_USER:-travel}" --no-owner "${PO
 mv "$FILE.partial" "$FILE"
 echo "$(date -u) wrote $FILE ($(du -h "$FILE" | cut -f1))"
 
-# Uploaded receipts (the "media" volume), if there are any yet.
+# Uploaded receipts (the "media" volume), if there are any yet. Not the app's own
+# scripts and styles, which each version leaves there (travel/assets.py).
 MEDIA="$BACKUP_DIR/travel-media-$STAMP.tar.gz"
-if docker compose exec -T web tar -czf - -C /app media > "$MEDIA.partial" 2>/dev/null; then
+if docker compose exec -T web tar -czf - -C /app --exclude=media/builds media > "$MEDIA.partial" 2>/dev/null; then
   mv "$MEDIA.partial" "$MEDIA"
   echo "$(date -u) wrote $MEDIA ($(du -h "$MEDIA" | cut -f1))"
 else
