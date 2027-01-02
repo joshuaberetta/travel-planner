@@ -298,7 +298,7 @@ msgstr "%(icon)s Arrivée : %(label)s%(ref)s"
 msgid "%(icon)s Check out: %(label)s"
 msgstr "%(icon)s Départ : %(label)s"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "%(kind)s: %(part)s of %(cost)s"
 msgstr "%(kind)s : %(part)s sur %(cost)s"
@@ -1629,7 +1629,7 @@ msgstr "Albanie"
 msgid "Algeria"
 msgstr "Algérie"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "All"
 msgstr "Tout"
 
@@ -4011,7 +4011,7 @@ msgstr "Amis"
 msgid "Friends arriving near you"
 msgstr "Des amis qui arrivent près de vous"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Friends, from split costs"
 msgstr "Amis, pour des dépenses partagées"
 
@@ -6204,7 +6204,7 @@ msgstr "Version introuvable."
 msgid "No travel booked out of %(where)s before %(day)s"
 msgstr "Aucun départ réservé de %(where)s avant le %(day)s"
 
-#: travel/forms.py travel/views_costs.py travel/views_money.py
+#: travel/forms.py travel/pagedata_money.py travel/views_costs.py
 msgid "No trip"
 msgstr "Aucun voyage"
 
@@ -6637,7 +6637,7 @@ msgstr "Moi uniquement"
 msgid "Only me, and anyone I invite"
 msgstr "Moi seulement, et les personnes que j’invite"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Only mine"
 msgstr "Rien qu'à moi"
 
@@ -8216,7 +8216,7 @@ msgstr "Partager le niveau"
 msgid "Share with the community"
 msgstr "Partager avec la communauté"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Shared"
 msgstr "Partagé"
 
@@ -11335,7 +11335,7 @@ msgid "Won't pay back"
 msgstr "Ne remboursera pas"
 
 #: travel/held_visas.py travel/models.py travel/pagedata_detail.py
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Work"
 msgstr "Travail"
 
@@ -12165,12 +12165,12 @@ msgstr "a terminé : %(task)s"
 msgid "following more people"
 msgstr "le suivi d’un plus grand nombre de personnes"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "for %(from)s to %(to)s"
 msgstr "pour du %(from)s au %(to)s"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "for %(from)s to %(to)s, paid %(paid)s"
 msgstr "pour du %(from)s au %(to)s, payé le %(paid)s"
@@ -12488,7 +12488,7 @@ msgstr "l’exploitant indiqué sur la page de contact"
 msgid "the research agent"
 msgstr "l’agent de recherche"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "the rest of %(whole)s, not for work"
 msgstr "le reste de %(whole)s, hors travail"
@@ -12513,7 +12513,7 @@ msgstr "le visa se termine le %(day)s, avant ce voyage"
 msgid "the visa ends on %(day)s, during this trip"
 msgstr "le visa se termine le %(day)s, pendant ce voyage"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "the work part of %(whole)s"
 msgstr "la part travail de %(whole)s"

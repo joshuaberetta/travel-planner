@@ -386,7 +386,7 @@ msgstr "%(icon)s تسجيل الوصول: %(label)s%(ref)s"
 msgid "%(icon)s Check out: %(label)s"
 msgstr "%(icon)s تسجيل المغادرة: %(label)s"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "%(kind)s: %(part)s of %(cost)s"
 msgstr "%(kind)s: %(part)s من %(cost)s"
@@ -1745,7 +1745,7 @@ msgstr "ألبانيا"
 msgid "Algeria"
 msgstr "الجزائر"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "All"
 msgstr "الكل"
 
@@ -4151,7 +4151,7 @@ msgstr "الأصدقاء"
 msgid "Friends arriving near you"
 msgstr "أصدقاء يصلون بالقرب منك"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Friends, from split costs"
 msgstr "أصدقاء، من تكاليف مقسومة"
 
@@ -6352,7 +6352,7 @@ msgstr "تعذّر العثور على هذه النسخة."
 msgid "No travel booked out of %(where)s before %(day)s"
 msgstr "لا سفر محجوز لمغادرة %(where)s قبل %(day)s"
 
-#: travel/forms.py travel/views_costs.py travel/views_money.py
+#: travel/forms.py travel/pagedata_money.py travel/views_costs.py
 msgid "No trip"
 msgstr "بلا رحلة"
 
@@ -6785,7 +6785,7 @@ msgstr "أنا فقط"
 msgid "Only me, and anyone I invite"
 msgstr "أنا فقط، ومن أدعوه"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Only mine"
 msgstr "لي وحدي"
 
@@ -8372,7 +8372,7 @@ msgstr "مشاركة المستوى"
 msgid "Share with the community"
 msgstr "المشاركة مع المجتمع"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Shared"
 msgstr "مشترك"
 
@@ -11503,7 +11503,7 @@ msgid "Won't pay back"
 msgstr "لن يسدّد"
 
 #: travel/held_visas.py travel/models.py travel/pagedata_detail.py
-#: travel/views_money.py
+#: travel/pagedata_money.py
 msgid "Work"
 msgstr "عمل"
 
@@ -12337,12 +12337,12 @@ msgstr "إنجاز مهمة: %(task)s"
 msgid "following more people"
 msgstr "متابعة عدد أكبر من الأشخاص"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "for %(from)s to %(to)s"
 msgstr "عن %(from)s إلى %(to)s"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "for %(from)s to %(to)s, paid %(paid)s"
 msgstr "عن %(from)s إلى %(to)s، دُفع في %(paid)s"
@@ -12660,7 +12660,7 @@ msgstr "المشغّل المذكور في صفحة التواصل"
 msgid "the research agent"
 msgstr "وكيل البحث"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "the rest of %(whole)s, not for work"
 msgstr "الباقي من %(whole)s، ليس للعمل"
@@ -12685,7 +12685,7 @@ msgstr "تنتهي التأشيرة في %(day)s، قبل هذه الرحلة"
 msgid "the visa ends on %(day)s, during this trip"
 msgstr "تنتهي التأشيرة في %(day)s، أثناء هذه الرحلة"
 
-#: travel/views_money.py
+#: travel/pagedata_money.py
 #, python-format
 msgid "the work part of %(whole)s"
 msgstr "جزء العمل من %(whole)s"

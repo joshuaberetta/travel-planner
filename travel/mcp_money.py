@@ -20,6 +20,7 @@ from . import (
     journeys,
     money,
     services,
+    spending,
     stayprefs,
     trips,
     wallet,
@@ -755,7 +756,6 @@ def _same_expense(user, data: dict) -> list:
 
 
 def _get_budget(user, arguments: dict, channel="mcp") -> dict:
-    home = user.profile.home_currency
     trip_id = _int(arguments, "trip_id")
     if _text(arguments, "budget"):
         # One of the user's own budgets by name: only what is kept in it.
@@ -765,21 +765,21 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
             raise RpcError(INVALID_PARAMS, str(exc)) from exc
         from .mcp_budget import bucket_dict
 
-        rows, scope = money.rows_for(user, bucket=bucket), {"budget": bucket_dict(user, bucket)}
+        what, scope = {"bucket": bucket}, {"budget": bucket_dict(user, bucket)}
         set_budget = None
     elif trip_id is not None:
         try:
             trip = trips.get_trip(user, trip_id)
         except services.NotFound:
             raise RpcError(INVALID_PARAMS, "No trip of yours with that id") from None
-        rows, scope = money.rows_for(user, trip=trip), {"trip_id": trip.pk, "title": trip.title}
+        what, scope = {"trip": trip}, {"trip_id": trip.pk, "title": trip.title}
         set_budget = budgets.status(user, trip=trip)
     else:
         start, end = _window(arguments)
         year = _int(arguments, "year") or timezone.localdate().year
         start, end = start or date(year, 1, 1), end or date(year, 12, 31)
         by_use = arguments.get("by") == "used"
-        rows = money.rows_for(user, start, end, by_use=by_use)
+        what = {"start": start, "end": end, "by_use": by_use}
         scope = {"start": start, "end": end, **({"by": "used"} if by_use else {})}
         # The monthly budget, when what is asked for is one calendar month.
         whole_month = start.day == 1 and end == budgets._month_end(start)
@@ -787,12 +787,11 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
     kind = arguments.get("kind")
     if kind and kind not in money.KINDS:
         raise RpcError(INVALID_PARAMS, "kind is personal, shared or work")
-    rows = money.of_kind(rows, kind)
-    totals = money.total(rows, home)
+    found = spending.overview(user, **what, kind=kind or "")
     return {
         **scope,
         **({"kind": kind} if kind else {}),
-        "totals": totals_dict(totals),
+        "totals": totals_dict(found.totals),
         # A budget that is set: see list_budgets. It is the budget, in place of the
         # planned amounts on single items in totals.budget.
         **({"budget_set": mcp_budget_state(set_budget)} if set_budget and not kind else {}),
@@ -836,7 +835,7 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 ),
                 "converted": r.converted,
             }
-            for r in rows
+            for r in found.rows
         ],
         "settle_up": [
             {
@@ -845,7 +844,7 @@ def _get_budget(user, arguments: dict, channel="mcp") -> dict:
                 "you_owe_them": None if b.owes_you else _money(b.size),
                 "expense_ids": b.expense_ids,
             }
-            for b in money.balances(user, home)[0]
+            for b in found.balances
         ],
         "note": "Booking costs count as spending unless an expense is linked to the booking. "
         "settle_up covers shared expenses not yet settled, all years.",
