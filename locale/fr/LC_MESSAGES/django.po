@@ -904,16 +904,16 @@ msgid "5 to 10"
 msgstr "5 à 10"
 
 #: templates/legal/refunds.html
-msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
-msgstr "<strong>14 jours, sans justification.</strong> Si Plus ne vous convient pas, demandez un remboursement intégral dans les 14 jours suivant votre premier paiement ou un renouvellement annuel."
+msgid "<strong>14 days, no questions asked.</strong> If Plus or Max isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
+msgstr "<strong>14 jours, sans justification.</strong> Si Plus ou Max ne vous convient pas, demandez un remboursement intégral dans les 14 jours suivant votre premier paiement ou un renouvellement annuel."
 
 #: templates/legal/privacy.html
 msgid "<strong>Account</strong>: username, email address, password (stored hashed), two-factor settings, and the language you use the app in."
 msgstr "<strong>Compte</strong> : nom d’utilisateur, adresse e-mail, mot de passe (conservé sous forme hachée), réglages de connexion à deux facteurs et langue dans laquelle vous utilisez l’appli."
 
 #: templates/legal/refunds.html
-msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise."
-msgstr "<strong>La résiliation</strong> met fin aux paiements futurs. Plus reste actif jusqu’à la fin de la période que vous avez payée ; passé les 14 jours, nous ne remboursons pas les périodes entamées, sauf si la loi de votre lieu de résidence en dispose autrement."
+msgid "<strong>Cancelling</strong> stops future payments. Plus or Max stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise."
+msgstr "<strong>La résiliation</strong> met fin aux paiements futurs. Plus ou Max reste actif jusqu’à la fin de la période que vous avez payée ; passé les 14 jours, nous ne remboursons pas les périodes entamées, sauf si la loi de votre lieu de résidence en dispose autrement."
 
 #: templates/legal/privacy.html
 msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."

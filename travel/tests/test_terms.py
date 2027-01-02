@@ -1,8 +1,11 @@
 """The legal pages: what the owner agreed to promise, word for word."""
 
 import html
+import json
 import re
+from pathlib import Path
 
+from django.conf import settings
 from django.test import TestCase
 
 EARLY = (
@@ -49,7 +52,34 @@ class TermsTests(TestCase):
                     self.assertIn(words, page)
 
     def test_the_spanish_privacy_policy_suits_every_spanish_reader(self):
-        """No "vosotros": it is said only in Spain."""
         page = self.page("es", "/privacy/")
         self.assertIn("qué tipo de equipo son y, si lo dices, qué usan hoy", page)
-        self.assertNotRegex(page, r"(?i)\b(\w+[áé]is|sois|vosotr[oa]s|vuestr[oa]s?)\b")
+
+    def test_no_spanish_text_speaks_only_to_spain(self):
+        """No "vosotros", in the app, the emails or the landing site."""
+        base = Path(settings.BASE_DIR)
+        texts = [
+            value
+            for name in ("locales", "site")
+            for entry in json.loads(
+                (base / "frontend/src/i18n" / name / "es.json").read_text()
+            ).values()
+            for value in (entry.values() if isinstance(entry, dict) else [entry])
+        ]
+        catalogue = (base / "locale/es/LC_MESSAGES/django.po").read_text()
+        texts += [line for line in catalogue.splitlines() if line.startswith(("msgstr", '"'))]
+        self.assertGreater(len(texts), 4000)
+        said = re.compile(r"(?i)\b(\w+[áé]is|sois|vosotr[oa]s|vuestr[oa]s?)\b")
+        self.assertEqual([text for text in texts if said.search(text)], [])
+
+    def test_refunds_are_the_same_for_both_paid_plans(self):
+        for language, said in (
+            ("en", ("If Plus or Max isn't for you, ask for a full refund", "Plus or Max stays on")),
+            ("fr", ("Si Plus ou Max ne vous convient pas", "Plus ou Max reste actif")),
+            ("es", ("Si Plus o Max no es para ti", "Plus o Max sigue activo")),
+            ("ar", ("إذا لم تكن Plus أو Max مناسبة لك", "وتبقى Plus أو Max سارية")),
+        ):
+            page = self.page(language, "/refunds/")
+            for words in said:
+                with self.subTest(language, words=words):
+                    self.assertIn(words, page)
