@@ -1453,11 +1453,6 @@ msgctxt "suggestion"
 msgid "Added"
 msgstr "Añadida"
 
-#: travel/views_trips.py
-#, python-format
-msgid "Added %(added)s, removed %(removed)s."
-msgstr "Se añadieron %(added)s y se quitaron %(removed)s."
-
 #: travel/views_history.py
 #, python-format
 msgid "Added %(city)s."
@@ -1469,6 +1464,13 @@ msgid "Added %(count)s place."
 msgid_plural "Added %(count)s places."
 msgstr[0] "Se añadió %(count)s lugar."
 msgstr[1] "Se añadieron %(count)s lugares."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Added %(count)s stay."
+msgid_plural "Added %(count)s stays."
+msgstr[0] "%(count)s estancia añadida."
+msgstr[1] "%(count)s estancias añadidas."
 
 #: travel/views_claims.py
 #, python-format
@@ -5425,6 +5427,11 @@ msgstr "Se creó el grupo «%(name)s». Ahora marca quién está en él."
 #, python-format
 msgid "Made the trip “%(trip)s”."
 msgstr "Viaje «%(trip)s» creado."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Made “%(trip)s”."
+msgstr "Se ha creado «%(trip)s»."
 
 #: travel/views_trips.py
 #, python-format
@@ -10233,6 +10240,13 @@ msgstr "Demasiados enlaces de subida en una hora. Inténtalo más tarde."
 #: travel/decide.py
 msgid "Too many."
 msgstr "Demasiados elementos."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Took out %(count)s stay."
+msgid_plural "Took out %(count)s stays."
+msgstr[0] "%(count)s estancia quitada."
+msgstr[1] "%(count)s estancias quitadas."
 
 #: travel/views_agent.py travel/views_money.py
 #, python-format

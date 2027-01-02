@@ -38,8 +38,21 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
         <div className="form-actions"><button type="submit" className="button">{t("Save")}</button></div>
       </Form>
       <p className="muted small">
-        <T text="Your colour is used for your row on the timeline and your route on the map. <a>Change password</a> · <a2>Email addresses</a2>" a={<a href="/accounts/password/change/" />} a2={<a href="/accounts/email/" />} />
+        {t("Your colour is used for your row on the timeline and your route on the map.")}
       </p>
+
+      <h2 id="sign-in">{t("Sign-in and password")}</h2>
+      <div className="card">
+        <div className="form-actions">
+          <a className="button secondary" href="/accounts/password/change/">{t("Change password")}</a>
+          <a className="button secondary" href="/accounts/email/">{t("Email addresses")}</a>
+        </div>
+        <h3>{t("Two-factor login")}</h3>
+        <p>{has_mfa
+          ? t("On. You need your authenticator app (or a recovery code) to sign in.")
+          : t("Off. Your travel dates show when you are away from home, so turning this on is worth it.")}</p>
+        <a className="button secondary" href="/accounts/2fa/">{has_mfa ? t("Manage two-factor login") : t("Turn on two-factor login")}</a>
+      </div>
 
       <h2 id="menu">{t("More for your menu")}</h2>
       <div className="card">
@@ -54,14 +67,6 @@ export default function Profile({ form, home, has_mfa, apps, changes, calendar, 
             </li>
           ))}
         </ul>
-      </div>
-
-      <h2>{t("Two-factor login")}</h2>
-      <div className="card">
-        <p>{has_mfa
-          ? t("On. You need your authenticator app (or a recovery code) to sign in.")
-          : t("Off. Your travel dates show when you are away from home, so turning this on is worth it.")}</p>
-        <a className="button secondary" href="/accounts/2fa/">{has_mfa ? t("Manage two-factor login") : t("Turn on two-factor login")}</a>
       </div>
 
       <h2 id="calendar">{t("Calendar feed")}</h2>

@@ -99,6 +99,7 @@ export default function People({ requests, followers, following, pending, invite
             {pending.map((f, i) => (
               <Fragment key={f.id}>{i > 0 && ", "}{f.name} <PostButton to={f.url} className="link small">{t("cancel")}</PostButton></Fragment>
             ))}
+            <span className="muted" style={{ display: "block" }}>{t("No answer? Check the spelling: we can't tell you whether a username exists. You can cancel and try again.")}</span>
           </p>
         )}
         {invites.length > 0 && (

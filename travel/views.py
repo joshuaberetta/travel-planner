@@ -36,6 +36,7 @@ from . import (
     known,
     limits,
     mcp_auth,
+    notify,
     overlaps,
     pagedata,
     plans_view,
@@ -55,12 +56,14 @@ from .models import (
     Booking,
     Change,
     Event,
+    Follow,
     KnownPlace,
     Overlap,
     ShareLevel,
     Status,
     Stay,
     StayPermit,
+    Visibility,
 )
 from .pages import render_page, url
 
@@ -389,6 +392,16 @@ def stay_detail(request, pk):
         props["findings"] = pagedata.finding_rows(user, findings.for_stay(user, stay))
         props["offers"] = [asdict(o) for o in affiliate.offers(user, stay)]
     if owner:
+        if stay.person.user_id == user.pk and not _followed(user):
+            # Marked for followers or not, there is nobody to see it yet.
+            token = user.profile.follow_token
+            props["unseen"] = {
+                "link": notify.site_url(reverse("travel:follow_join", args=[token]))
+                if token
+                else "",
+                "make": url("follow_link_set"),
+                "chosen": stay.visibility == Visibility.FRIENDS,
+            }
         briefs = agent.briefs_for(stay.place, request.user)
         props["briefs"] = [pagedata.brief_row(b) for b in briefs]
         matches = known.matches_for_stays(user, [stay]).get(stay.pk, [])
@@ -429,6 +442,10 @@ def stay_limit(request, pk):
     return redirect("travel:stay_detail", pk=stay.code)
 
 
+def _followed(user) -> bool:
+    return Follow.objects.filter(followed=user, status=Follow.Status.APPROVED).exists()
+
+
 def _form_view(request, form, kind, title, success, cancel):
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
@@ -451,6 +468,7 @@ def _form_view(request, form, kind, title, success, cancel):
             "groups": groups,
             "group_levels": [list(c) for c in ShareLevel.choices],
             "cancel": cancel,
+            "no_followers": not _followed(request.user),
         },
         title=title,
         status=422 if form.is_bound else 200,

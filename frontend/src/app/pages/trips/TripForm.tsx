@@ -1,10 +1,12 @@
 import { Field, FormErrors, GroupLevels, type DjangoForm, type GroupLevel, HiddenFields } from "@/components/Form";
 import { FormActions } from "@/components/Money";
 import { Form } from "@/lib/router";
+import { t } from "../../../i18n";
+import { StayPicks, type StayPick } from "./StayPicks";
 
-interface Props { heading: string; form: DjangoForm; groups: GroupLevel[]; group_levels: [string, string][]; cancel: string }
+interface Props { heading: string; form: DjangoForm; groups: GroupLevel[]; group_levels: [string, string][]; cancel: string; stays?: StayPick[] }
 
-export default function TripForm({ heading, form, groups, group_levels, cancel }: Props) {
+export default function TripForm({ heading, form, groups, group_levels, cancel, stays = [] }: Props) {
   return (
     <div className="narrow">
       <h1>{heading}</h1>
@@ -12,6 +14,12 @@ export default function TripForm({ heading, form, groups, group_levels, cancel }
         <FormErrors form={form} />
         <HiddenFields form={form} />
         <Field field={form.fields.title} />
+        {stays.length > 0 && (
+          <fieldset className="field">
+            <legend>{t("Stays in this trip")}</legend>
+            <StayPicks stays={stays} />
+          </fieldset>
+        )}
         <Field field={form.fields.notes} />
         <GroupLevels groups={groups} levels={group_levels} trip />
         <FormActions cancel={cancel} />

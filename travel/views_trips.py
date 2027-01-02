@@ -6,6 +6,7 @@ from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from . import (
@@ -29,6 +30,8 @@ from .models import ShareLevel
 from .pages import render_page, url
 from .views import confirm_delete
 
+MAX_LOOSE = 12  # stays without a trip, on the Trips page and the form for a new one
+
 
 def _get(request, pk):
     try:
@@ -47,6 +50,16 @@ def trip_list(request):
         {
             "upcoming": [pagedata.trip_card(s) for s in upcoming],
             "past": [pagedata.trip_card(s) for s in past],
+            "loose": [
+                {
+                    "id": s.pk,
+                    "label": s.label,
+                    "dates": pagedata.dates(s),
+                    "url": url("stay_detail", s.code),
+                    "make": url("trip_create") + f"?stay={s.pk}",
+                }
+                for s in trips.loose_stays(request.user)[:MAX_LOOSE]
+            ],
             "pager": pager,
             "group_trips": [
                 pagedata_group.card(t, request.user) for t in group.my_trips(request.user)
@@ -57,7 +70,29 @@ def trip_list(request):
     )
 
 
-def _form_page(request, form, heading, trip=None):
+def _pick(stay, user, picked: bool) -> dict:
+    return {
+        "id": stay.pk,
+        "label": stay.label,
+        "dates": pagedata.dates(stay),
+        "person": "" if stay.person.user_id == user.pk else stay.person.name,
+        "picked": picked,
+    }
+
+
+def _changed(added: int, removed: int) -> str:
+    """What picking stays did: "Added 1 stay." """
+    said = []
+    if added:
+        more = ngettext("Added %(count)s stay.", "Added %(count)s stays.", added)
+        said.append(more % {"count": added})
+    if removed:
+        fewer = ngettext("Took out %(count)s stay.", "Took out %(count)s stays.", removed)
+        said.append(fewer % {"count": removed})
+    return " ".join(said)
+
+
+def _form_page(request, form, heading, trip=None, stays=()):
     groups = (
         [
             {"name": row["name"], "label": row["group"].name, "value": row["value"] or ""}
@@ -72,6 +107,7 @@ def _form_page(request, form, heading, trip=None):
         {
             "heading": heading,
             "form": forms_json.describe(form),
+            "stays": list(stays),
             "groups": groups,
             "group_levels": [list(c) for c in ShareLevel.choices],
             "cancel": url("trip_detail", trip.code) if trip else url("trips"),
@@ -84,12 +120,21 @@ def _form_page(request, form, heading, trip=None):
 @login_required
 @require_http_methods(["GET", "POST"])
 def trip_create(request):
-    form = TripForm(request.POST or None)
+    user = request.user
+    loose = list(trips.loose_stays(user)[:MAX_LOOSE])
+    chosen = request.POST.getlist("stays") or [request.GET.get("stay", "")]
+    first = next((s for s in loose if [str(s.pk)] == chosen), None)
+    initial = {"title": first.label[:200]} if first else {}
+    form = TripForm(request.POST or None, initial=initial)
     if request.method == "POST" and form.is_valid():
-        trip = trips.save_trip(request.user, form)
-        messages.success(request, _("Made “%(trip)s”. Now pick its stays.") % {"trip": trip})
+        with transaction.atomic():
+            trip = trips.save_trip(user, form)
+            added, _removed = trips.set_stays(user, trip, request.POST.getlist("stays"), "web")
+        said = _("Made “%(trip)s”.") if added else _("Made “%(trip)s”. Now pick its stays.")
+        messages.success(request, said % {"trip": trip})
         return redirect("travel:trip_detail", trip.code)
-    return _form_page(request, form, _("New trip"))
+    picks = [_pick(s, user, str(s.pk) in chosen) for s in loose]
+    return _form_page(request, form, _("New trip"), stays=picks)
 
 
 @login_required
@@ -123,11 +168,7 @@ def trip_detail(request, pk):
             )
         else:
             if added or removed:
-                messages.success(
-                    request,
-                    _("Added %(added)s, removed %(removed)s.")
-                    % {"added": added, "removed": removed},
-                )
+                messages.success(request, _changed(added, removed))
         return redirect("travel:trip_detail", trip.code)
     user = request.user
     summary = trips.trip_summary(user, trip)
@@ -208,16 +249,7 @@ def trip_detail(request, pk):
             }
             for e in summary.loose_events
         ],
-        "candidates": [
-            {
-                "id": s.pk,
-                "label": s.label,
-                "dates": pagedata.dates(s),
-                "person": "" if s.person.user_id == user.pk else s.person.name,
-                "picked": s.trip_id == trip.pk,
-            }
-            for s in trips.candidates(user, trip)
-        ],
+        "candidates": [_pick(s, user, s.trip_id == trip.pk) for s in trips.candidates(user, trip)],
         "bookings": None,
         "totals": None,
         "budget": None,

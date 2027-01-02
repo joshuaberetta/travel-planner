@@ -103,7 +103,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
 
       {name_hint && <p className="card small"><a href="/profile/">{name_hint}</a></p>}
 
-      <h2>{t("Next actions")}</h2>
+      {(actions.length > 0 || todo.length === 0) && <h2>{t("Next actions")}</h2>}
       {actions.length ? (
         <ul className="actions-list">
           {actions.map((a) => (
@@ -115,7 +115,7 @@ export default function Dashboard({ home, year, has_money, todo, todo_count, on,
             </li>
           ))}
         </ul>
-      ) : (
+      ) : todo.length === 0 && (
         <p className="empty">{[t("Nothing needs doing."), ...(all_clear ?? [])].join(" ")}</p>
       )}
 

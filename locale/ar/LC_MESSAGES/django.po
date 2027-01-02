@@ -1561,11 +1561,6 @@ msgctxt "suggestion"
 msgid "Added"
 msgstr "أُضيف"
 
-#: travel/views_trips.py
-#, python-format
-msgid "Added %(added)s, removed %(removed)s."
-msgstr "أُضيف %(added)s، وأُزيل %(removed)s."
-
 #: travel/views_history.py
 #, python-format
 msgid "Added %(city)s."
@@ -1581,6 +1576,17 @@ msgstr[2] "تمت إضافة مكانين."
 msgstr[3] "تمت إضافة %(count)s أماكن."
 msgstr[4] "تمت إضافة %(count)s مكانًا."
 msgstr[5] "تمت إضافة %(count)s مكان."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Added %(count)s stay."
+msgid_plural "Added %(count)s stays."
+msgstr[0] "لم تُضف أي إقامة."
+msgstr[1] "أُضيفت إقامة واحدة."
+msgstr[2] "أُضيفت إقامتان."
+msgstr[3] "أُضيفت %(count)s إقامات."
+msgstr[4] "أُضيفت %(count)s إقامة."
+msgstr[5] "أُضيفت %(count)s إقامة."
 
 #: travel/views_claims.py
 #, python-format
@@ -5565,6 +5571,11 @@ msgstr "تم إنشاء المجموعة «%(name)s». يمكن الآن تحد�
 #, python-format
 msgid "Made the trip “%(trip)s”."
 msgstr "أُنشئت الرحلة «%(trip)s»."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Made “%(trip)s”."
+msgstr "أُنشئت «%(trip)s»."
 
 #: travel/views_trips.py
 #, python-format
@@ -10393,6 +10404,17 @@ msgstr "روابط رفع كثيرة جدًا في ساعة واحدة. حاول
 #: travel/decide.py
 msgid "Too many."
 msgstr "العدد كبير جدًا."
+
+#: travel/views_trips.py
+#, python-format
+msgid "Took out %(count)s stay."
+msgid_plural "Took out %(count)s stays."
+msgstr[0] "لم تُزل أي إقامة."
+msgstr[1] "أُزيلت إقامة واحدة."
+msgstr[2] "أُزيلت إقامتان."
+msgstr[3] "أُزيلت %(count)s إقامات."
+msgstr[4] "أُزيلت %(count)s إقامة."
+msgstr[5] "أُزيلت %(count)s إقامة."
 
 #: travel/views_agent.py travel/views_money.py
 #, python-format

@@ -8,6 +8,7 @@ import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
 import { Form } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
+import { StayPicks, type StayPick } from "./StayPicks";
 
 interface EventData { id: number; title: string; dates: string; category: string; category_label: string; url?: string; place?: string }
 interface Plan { id: number; icon: string; kind_label: string; name: string; where: string; day: string; when: string; party_size: number | null; url: string }
@@ -24,7 +25,7 @@ interface Props {
   travel_after: TravelDay[];
   travel_alone: TravelDay[];
   loose_events: EventData[];
-  candidates: { id: number; label: string; dates: string; person: string; picked: boolean }[];
+  candidates: StayPick[];
   bookings: BookingData[] | null;
   totals: TotalsData | null;
   budget?: BudgetData | null;
@@ -32,6 +33,21 @@ interface Props {
 }
 
 export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group }: Props) {
+  // First on a trip with no stays yet, where it is the next thing to do; else last.
+  const choose = (
+    <>
+        <h2>{t("Choose stays")}</h2>
+        {candidates.length ? (
+          <Form className="card" keepScroll>
+            <p className="muted small">{t("Your stays that aren't in another trip, newest first.")}</p>
+            <StayPicks stays={candidates} />
+            <div className="form-actions"><button type="submit" className="button">{t("Save stays")}</button></div>
+          </Form>
+        ) : (
+          <p className="empty"><T text="No stays to add yet. <a>Add a stay</a> first." a={<a href="/stays/new/" />} /></p>
+        )}
+    </>
+  );
   return (
     <>
       <Back href="/trips/">{t("All trips")}</Back>
@@ -52,6 +68,8 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
         {trip.notes && <><dt>{t("Notes")}</dt><dd><Prose text={trip.notes} /></dd></>}
         <dt>{t("Visible to")}</dt><dd>{group?.shared ? t("Only you. The group sees the group trip, not this page.") : t("Only you")}</dd>
       </dl>
+
+      {legs.length === 0 && choose}
 
       {group && (
         <div className="card group-card">
@@ -151,23 +169,7 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
         </>
       )}
 
-      <h2>{t("Choose stays")}</h2>
-      {candidates.length ? (
-        <Form className="card" keepScroll>
-          <p className="muted small">{t("Your stays that aren't in another trip, newest first.")}</p>
-          <div className="pick-list">
-            {candidates.map((s) => (
-              <label key={s.id}>
-                <input type="checkbox" name="stays" value={s.id} defaultChecked={s.picked} />{" "}
-                {s.label} <span className="muted small">{s.dates}{s.person && ` · ${s.person}`}</span>
-              </label>
-            ))}
-          </div>
-          <div className="form-actions"><button type="submit" className="button">{t("Save stays")}</button></div>
-        </Form>
-      ) : (
-        <p className="empty"><T text="No stays to add yet. <a>Add a stay</a> first." a={<a href="/stays/new/" />} /></p>
-      )}
+      {legs.length > 0 && choose}
     </>
   );
 }
