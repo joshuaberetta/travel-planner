@@ -22,17 +22,31 @@ test("each trip leaves from where the last one landed, never straight back, insi
   expect(new Set(order).size).toBe(SPOTS.length);
 });
 
-test("it starts as the logo, and is slow in the menu and quicker while Vee thinks", () => {
+test("it starts as the logo, and moves on at once while Vee thinks", () => {
   const idle = render(<Globe />).container;
   expect(red(idle)).toBe("47,21");
-  wait(1700);
+  wait(340);
   expect(red(idle)).toBe("47,21");
-  wait(2600);
+  wait(1000);
   expect(red(idle)).not.toBe("47,21");
   cleanup();
   const busy = render(<Globe thinking />).container;
-  wait(400);
+  wait(130);
   expect(red(busy)).not.toBe("47,21");
+});
+
+test("quicker while Vee thinks than in the menu", () => {
+  const hops = (thinking: boolean) => {
+    const el = render(<Globe thinking={thinking} />).container;
+    let at = red(el), count = 0;
+    for (let i = 0; i < 600; i++) { wait(50); const now = red(el); if (now !== at) count++; at = now; }
+    cleanup();
+    return count;
+  };
+  const idle = hops(false), busy = hops(true);  // in half a minute
+  expect(idle).toBeGreaterThan(13);
+  expect(idle).toBeLessThan(40);
+  expect(busy).toBeGreaterThan(idle * 1.8);
 });
 
 test("the menu's stands still beside one that thinks", () => {
