@@ -602,7 +602,7 @@ msgstr "%(name)s ha enviado este aviso desde Vagemo."
 #: templates/travel/email/pot_invite.txt
 #, python-format
 msgid "%(name)s started a shared pot, \"%(trip)s\", on %(site)s and invited you to it: one list of what you spend together, split as you go, with who owes whom."
-msgstr "%(name)s ha creado un bote común, «%(trip)s», en %(site)s y te invita: una sola lista de lo que gastáis juntos, repartida sobre la marcha, con quién debe a quién."
+msgstr "%(name)s ha creado un bote común, «%(trip)s», en %(site)s y te invita: una sola lista de lo que gastan juntos, repartida sobre la marcha, con quién debe a quién."
 
 #: templates/travel/email/invite.txt
 #, python-format
@@ -904,16 +904,16 @@ msgid "5 to 10"
 msgstr "5 a 10"
 
 #: templates/legal/refunds.html
-msgid "<strong>14 days, no questions asked.</strong> If Plus isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
-msgstr "<strong>14 días, sin preguntas.</strong> Si Plus no es para ti, pide un reembolso completo en los 14 días siguientes a tu primer pago o a una renovación anual."
+msgid "<strong>14 days, no questions asked.</strong> If Plus or Max isn't for you, ask for a full refund within 14 days of your first payment, or of a yearly renewal."
+msgstr "<strong>14 días, sin preguntas.</strong> Si Plus o Max no es para ti, pide un reembolso completo en los 14 días siguientes a tu primer pago o a una renovación anual."
 
 #: templates/legal/privacy.html
 msgid "<strong>Account</strong>: username, email address, password (stored hashed), two-factor settings, and the language you use the app in."
 msgstr "<strong>Cuenta</strong>: nombre de usuario, dirección de correo, contraseña (guardada en forma de hash), ajustes de la verificación en dos pasos y el idioma en que usas la aplicación."
 
 #: templates/legal/refunds.html
-msgid "<strong>Cancelling</strong> stops future payments. Plus stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise."
-msgstr "<strong>Cancelar</strong> detiene los pagos futuros. Plus sigue activo hasta el final del periodo que pagaste; después de los 14 días no reembolsamos periodos usados en parte, salvo que la ley del lugar donde vives disponga otra cosa."
+msgid "<strong>Cancelling</strong> stops future payments. Plus or Max stays on until the end of the period you paid for; we don't refund part-used periods after the 14 days, unless the law where you live says otherwise."
+msgstr "<strong>Cancelar</strong> detiene los pagos futuros. Plus o Max sigue activo hasta el final del periodo que pagaste; después de los 14 días no reembolsamos periodos usados en parte, salvo que la ley del lugar donde vives disponga otra cosa."
 
 #: templates/legal/privacy.html
 msgid "<strong>Costs a friend split with you</strong>: a friend can note in their own budget that they split a cost with you. If you delete your account, the cost stays split in their budget, under “Someone who left” and without your name."
@@ -8127,7 +8127,7 @@ msgstr "Envía el recibo como archivo, en el campo «file»."
 
 #: travel/onboarding.py
 msgid "Send your follow link to someone you travel with. You choose how much each person sees, and you'll hear when you're in the same place."
-msgstr "Envía tu enlace de seguimiento a alguien con quien viajas. Tú eliges cuánto ve cada persona, y te avisaremos cuando coincidáis en el mismo lugar."
+msgstr "Envía tu enlace de seguimiento a alguien con quien viajas. Tú eliges cuánto ve cada persona, y te avisaremos cuando coincidan en el mismo lugar."
 
 #: templates/receipts/upload.html
 msgid "Sending…"
@@ -10278,7 +10278,7 @@ msgstr "«%(name)s» quitada."
 
 #: travel/models.py
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
-msgstr "Los totales cuentan tu parte, y lo que deben aparece como debido a ti. Solo tú lo ves: para una lista que veáis todos, usa un bote compartido."
+msgstr "Los totales cuentan tu parte, y lo que deben aparece como debido a ti. Solo tú lo ves: para una lista que vean todos, usa un bote compartido."
 
 #: travel/held_visas.py
 msgid "Tourist"
@@ -11475,7 +11475,7 @@ msgstr "Tú también estás en la mesa: como mucho uno menos."
 #: templates/travel/email/waitlist_invite.txt
 #, python-format
 msgid "You are invited to try %(site)s, an app for planning your travels and seeing when you and your friends are in the same place."
-msgstr "Te invitamos a probar %(site)s, una aplicación para planear tus viajes y ver cuándo tus amigos y tú estáis en el mismo lugar."
+msgstr "Te invitamos a probar %(site)s, una aplicación para planear tus viajes y ver cuándo tus amigos y tú están en el mismo lugar."
 
 #: templates/legal/privacy.html
 msgid "You can also ask us for a copy, a correction or deletion, or object, by email; and you can complain to your data protection authority."
