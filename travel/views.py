@@ -40,6 +40,7 @@ from . import (
     overlaps,
     packing,
     pagedata,
+    paging,
     plans_view,
     present,
     push,
@@ -625,6 +626,14 @@ def change_undo(request, pk):
     return redirect(url("profile") + "#changes")
 
 
+CHANGES_SHOWN = 20  # on the profile at a time; the older ones are behind "More"
+
+
+def _listed(user, ids) -> list:
+    """The changes of one page, newest first. Only these are read whole."""
+    return list(Change.objects.filter(user=user, pk__in=ids))
+
+
 def made_with(channel: str) -> str:
     """Where a change was made: "web", "mcp:<app>" or "assistant:<answer>"."""
     source, _sep, app = channel.partition(":")
@@ -744,6 +753,13 @@ def profile(request):
     from . import assistant  # it imports the connector, which imports this
 
     has_mfa = Authenticator.objects.filter(user=request.user).exists()
+    shown, pager = paging.cut(
+        request,
+        Change.objects.filter(user=request.user).values_list("pk", flat=True),
+        size=CHANGES_SHOWN,
+        param="changes",
+        anchor="changes",
+    )
     return render_page(
         request,
         "account/Profile",
@@ -771,8 +787,9 @@ def profile(request):
                     "how": made_with(c.channel),
                     "ago": timesince(c.created),
                 }
-                for c in services.recent_changes(request.user, 10)
+                for c in _listed(request.user, shown)
             ],
+            "changes_pager": pager,
             "calendar": {
                 "url": (
                     request.build_absolute_uri(
