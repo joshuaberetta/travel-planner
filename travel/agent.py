@@ -454,10 +454,11 @@ def due(user, now=None) -> bool:
         return False
     if user.profile.agent_requested:
         return True
-    last = AgentRun.objects.filter(user=user, status=AgentRun.Status.OK).first()
+    runs = AgentRun.objects.filter(user=user).exclude(purpose=AgentRun.Purpose.PASTE)
+    last = runs.filter(status=AgentRun.Status.OK).first()
     if last is None:
         # After a failure, wait a day before trying again.
-        failed = AgentRun.objects.filter(user=user).first()
+        failed = runs.first()
         return failed is None or now - failed.started >= timedelta(days=1)
     if now - last.started >= timedelta(days=1 if on_max(user) else settings.AGENT_RUN_DAYS):
         return True

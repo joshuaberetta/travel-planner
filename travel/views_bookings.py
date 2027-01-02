@@ -7,6 +7,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from . import (
@@ -17,6 +18,7 @@ from . import (
     handovers,
     pagedata,
     paging,
+    paste,
     services,
     trips,
 )
@@ -111,6 +113,8 @@ def _form_page(request, form, title, booking=None):
             "time_zones": list(TIME_ZONES),
             # A new booking: the clock where it is, and where a journey to it leaves from.
             "zones": form.zones,
+            # Where a pasted confirmation goes to be read, for a new booking.
+            "paste_url": url("booking_paste") if booking is None and paste.on() else None,
             "cancel": url("booking_detail", booking.code) if booking else url("bookings"),
             "delete_url": url("booking_delete", booking.code) if booking else None,
             "leg_kinds": [[k, str(dict(Booking.Kind.choices)[k])] for k in LEG_KINDS],
@@ -152,6 +156,64 @@ def booking_create(request):
         initial["kind"] = request.GET["kind"]
     form = services.booking_form(request.user, request.POST or None, initial=initial)
     return _form_page(request, form, _("New booking"))
+
+
+@login_required
+@billing.requires("money")
+@require_http_methods(["GET", "POST"])
+def booking_paste(request):
+    """A pasted confirmation: POST has it read, and the page waits until its
+    drafts are there to check. The text is kept nowhere (travel/paste.py)."""
+    if not paste.on():
+        raise Http404
+    here, text, error, waiting = reverse("travel:booking_paste"), "", "", False
+    if request.method == "POST":
+        text = request.POST.get("text", "")
+        try:
+            run = paste.start(request.user, text)
+        except paste.PasteError as exc:
+            error = str(exc)
+        else:
+            return redirect(f"{here}?read={run.pk}")
+    elif request.GET.get("read", "").isdecimal():
+        run = paste.get(request.user, int(request.GET["read"][:18]))
+        if run is None:
+            raise Http404
+        waiting = paste.working(run)
+        if not waiting:
+            if run.status == run.Status.OK and run.findings:
+                n = run.findings
+                messages.success(
+                    request,
+                    ngettext(
+                        "%(count)s booking read. Check it, then save it.",
+                        "%(count)s bookings read. Check them, then save them.",
+                        n,
+                    )
+                    % {"count": n},
+                )
+                return redirect("travel:drafts")
+            if run.status == run.Status.OK and run.error == paste.SAVED:
+                messages.success(request, _("That booking is already saved, just as it says."))
+                return redirect("travel:bookings")
+            error = (
+                _("No confirmed booking was found in that text.")
+                if run.status == run.Status.OK
+                else _("The text couldn't be read this time. Paste it again, or fill in the form.")
+            )
+    return render_page(
+        request,
+        "bookings/Paste",
+        {
+            "text": text,
+            "error": error,
+            "waiting": waiting,
+            "paste_url": url("booking_paste"),
+            "form_url": url("booking_create"),
+        },
+        title=_("Paste a confirmation"),
+        status=422 if request.method == "POST" else 200,
+    )
 
 
 @login_required
