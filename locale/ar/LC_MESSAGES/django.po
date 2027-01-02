@@ -1078,6 +1078,10 @@ msgid "<strong>Notifications on a device</strong>, if you turn them on: the addr
 msgstr "<strong>الإشعارات على جهاز</strong>، إذا فعّلتها: العنوان الذي تعطينا إياه خدمة الإشعارات في متصفحك (Apple أو Google أو Mozilla أو Microsoft) لذلك الجهاز. يمرّ الإشعار عبر تلك الخدمة ولا يقول أكثر من عنوان رسالة بريد. إيقافها يحذف العنوان. على جهاز سجّلت الدخول فيه، تُحفظ في المتصفح نسخة من إقاماتك وحجوزاتك القادمة للقراءة دون اتصال، وتُحذف عند تسجيل الخروج."
 
 #: templates/legal/privacy.html
+msgid "<strong>Packing lists</strong>, if you make any: the list's name, the trip or stay it is for, and each thing on it with how many, its group and whether it is packed. No other user sees them."
+msgstr "<strong>قوائم الأمتعة</strong>، إن أنشأت أيًّا منها: اسم القائمة، والرحلة أو الإقامة التي أُعدّت لها، وكل شيء فيها مع كميته ومجموعته وما إذا كان قد وُضع في الحقيبة. لا يراها أي مستخدم آخر."
+
+#: templates/legal/privacy.html
 msgid "<strong>Pasted booking confirmations</strong>, if you use \"Paste a confirmation\": when you press the button, the text you pasted is sent to the AI provider named below, which picks out the bookings in it. Before it is sent, we remove payment card numbers, bank account numbers, and the numbers of passports and identity cards that we recognise. Everything else in the text is sent, including names, addresses and booking references, so leave out anything you don't want read. We don't keep the text. We keep only the drafts made from it, which you can save or discard, and no other user sees them."
 msgstr "<strong>تأكيدات الحجز الملصقة</strong>، إذا استخدمت «لصق تأكيد»: عند الضغط على الزر، يُرسَل النص الذي لصقته إلى مزوّد الذكاء الاصطناعي المذكور أدناه، فيستخرج الحجوزات الواردة فيه. قبل الإرسال، نزيل أرقام بطاقات الدفع وأرقام الحسابات المصرفية وأرقام جوازات السفر وبطاقات الهوية التي نتعرّف عليها. ويُرسَل كل ما عدا ذلك في النص، بما فيه الأسماء والعناوين ومراجع الحجز، لذا احذف ما لا تريد أن يُقرأ. لا نحتفظ بالنص. نحتفظ فقط بالمسودات المُعدّة منه، ويمكنك حفظها أو تجاهلها، ولا يراها أي مستخدم آخر."
 
