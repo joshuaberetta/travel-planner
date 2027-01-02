@@ -588,7 +588,7 @@ function Been() {
       body: <>
           <p>{t("Star the places you'd send a friend to, and the ones people have told you about. Each keeps its spot on the map, a link and your note on why it's worth it. Group them into lists: one for a city, one for a country.")}</p>
           <p>{t("When someone asks what to do in Lisbon, send the link. They read the list and its map without an account.")}</p>
-          <p className="muted small">{t("Private until you make a link, which you can switch off again. Your own notes, and who told you about a place, are never on the page.")}</p>
+          <p className="muted small">{t("Yours alone until you make a link, which you can switch off again, with one exception: places you've been to also show as tips to the people who follow you, if you share your travel history with them. Your private notes, and who told you about a place, are never shown to anyone.")}</p>
       </> },
     { name: "together", tab: t("Together"), title: t("The places you went together"), size: [1640, 1520], phone: [780, 1400], alt: t("A world map with pins on the places someone has travelled to with friends, and each friend's name to filter by"),
       body: <>

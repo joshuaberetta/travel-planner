@@ -254,8 +254,8 @@ export default function History({ countries, continents, off_map, been, cities, 
             <b>{sharing ? t("Your list is shared") : t("Your list is private")}</b>
             <p className="muted small">
               {sharing
-                ? t("People you let follow you can see your countries and cities and compare them with theirs. Never your notes or years.")
-                : t("Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years.")}
+                ? t("People you let follow you can see your countries and cities and compare them with theirs. Never your notes or years. Starred places you have been to are shown to them as tips too.")
+                : t("Share it and the people you let follow you can compare their map with yours. Countries and cities only, never notes or years. Sharing also shows them, as tips, the starred places you have been to.")}
             </p>
           </div>
           <PostButton to="" data={{ do: "sharing", on: sharing ? 0 : 1 }} className={sharing ? "button secondary" : "button"}>
