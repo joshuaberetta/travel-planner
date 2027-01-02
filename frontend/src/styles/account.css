@@ -23,19 +23,22 @@ ol.steps { padding-inline-start: 1.3rem; } ol.steps li { margin-bottom: 0.6rem; 
 .assistant .adding .chat { min-height: 0; margin: 0; }
 .chat-info { margin-block: -0.5rem; margin-inline-end: -0.75rem; }
 @media (max-width: 760px) {
-  /* And the box at the bottom, where it is with a conversation above it. */
-  .assistant .adding { display: flex; flex-direction: column; min-height: calc(100dvh - 13.5rem - env(safe-area-inset-bottom)); }
-  .assistant .adding .chat-foot { margin-top: auto; }
-  /* A phone's page ends with the box to write in, right above the menu. */
+  /* On a phone the page is one column over the screen. The conversation scrolls in it,
+     the box stays at its end, and the document never scrolls (lib/keyboard.ts). */
+  .app .page:has(.assistant) { position: fixed; inset: 3.25rem 0 0; display: flex; flex-direction: column; min-height: 0; padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  .page:has(.assistant) main { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; width: 100%; min-height: 0; padding-block: 0; padding-inline: 0; }
   .page:has(.assistant) .site-footer { display: none; }
-  .page:has(.assistant) { padding-bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
-  .page:has(.assistant) main { padding-bottom: 0; }
-  .assistant .chat-foot { bottom: calc(4.6rem + env(safe-area-inset-bottom)); transition: bottom .25s ease; }
-  body:has(.tabbar.away) .assistant .chat-foot { bottom: 0; padding-bottom: calc(0.4rem + env(safe-area-inset-bottom)); }
-  /* While it is written in the menu goes, and the box stands on the keyboard. */
+  .assistant { display: flex; flex: 1; flex-direction: column; box-sizing: border-box; width: 100%; min-height: 0; padding: 0.75rem 1rem 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+  .assistant .chat-box { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .assistant .chat { flex: 1 0 auto; min-height: 0; }
+  .assistant .adding .chat { flex: none; }
+  .assistant .chat-foot { margin-top: auto; }
+  /* While it is written in, both bars go and the column ends where the keyboard begins.
+     It always scrolls a little then: a drag moves the conversation, not the page behind. */
   body:has(.assistant .chat-field:focus-within) .tabbar { display: none; }
-  .page:has(.assistant .chat-field:focus-within) { padding-bottom: var(--keyboard, 0px); }
-  body:has(.assistant .chat-field:focus-within) .assistant .chat-foot { bottom: var(--keyboard, 0px); padding-bottom: 0.4rem; transition: none; }
+  body:has(.assistant .chat-field:focus-within) .phonebar { visibility: hidden; }
+  .app .page:has(.assistant .chat-field:focus-within) { inset: var(--seen-top, 0) 0 auto; height: var(--seen-height, 100%); padding-bottom: 0; }
+  .assistant:has(.chat-field:focus-within) .chat-box { min-height: 100%; }
 }
 .chat-told { display: flex; align-items: flex-start; gap: 0.5rem; }
 .chat-told p { flex: 1; margin: 0; }

@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import { Globe } from "./Globe";
 import { Markdown } from "./Markdown";
 import { ask } from "../lib/ask";
-import { taps, useKeyboard } from "@/lib/keyboard";
+import { scrollerOf, taps, useKeyboard, useStayAtEnd } from "@/lib/keyboard";
 import { firstTime, wrote } from "@/lib/notice";
 import { canSpeak, useSpeech } from "@/lib/speech";
 import { useShared } from "@/lib/router";
@@ -106,8 +106,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   }, [adding]);
   const attached = [...(about && withPage ? [about] : []), ...picked.filter((p) => !about || !same(p, about))].slice(0, 5);
 
-  // In the dock the messages scroll; on the assistant's own page the page does.
-  const scroller = () => (compact ? list.current : document.scrollingElement) as HTMLElement | null;
+  // In the dock the messages scroll; on the assistant's own page its column on a phone, else the page.
+  const scroller = () => (compact ? list.current : scrollerOf(list.current));
   const first = state.turns[0]?.id, last = state.turns[state.turns.length - 1];
   useLayoutEffect(() => {
     const el = scroller();
@@ -182,6 +182,8 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
   const [long, setLong] = useState(false);
   const open = long && !!text;
   useKeyboard(box, inside);
+  const foot = useRef<HTMLDivElement>(null);
+  useStayAtEnd(foot);
   // Escape closes the attach list, wherever the focus is: a click on the plus
   // leaves it on the page. Heard first, so the panel around it stays open.
   useEffect(() => {
@@ -304,7 +306,7 @@ export function Chat({ assistant, things, about, compact, at, adding, by_hand, t
       )}
       {closed && hand}
       {empty && newHere && !closed && !telling && <p className="muted small chat-fine">{FULL()}</p>}
-      <div className="chat-foot">
+      <div className="chat-foot" ref={foot}>
       {telling && (
         <div className="card chat-note chat-told small" role="status">
           <p>{FULL()} <a href="/privacy/">{t("Privacy")}</a></p>
