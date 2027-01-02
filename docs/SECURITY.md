@@ -171,7 +171,7 @@ sudo deploy/restore-check.sh                              # restores the newest 
 
 `restore-check.sh` never touches the live database. Re-running
 `deploy/setup-shared-droplet.sh` adds it to the schedule for the first of
-each month, with log rotation; or add this line to `/etc/cron.d/travel`:
+each month; or add this line to `/etc/cron.d/travel`:
 
 ```
 30 4 1 * * root cd /opt/travel && deploy/restore-check.sh >> /var/log/travel-backup.log 2>&1
@@ -191,6 +191,17 @@ bucket.
 - **Disk**: DigitalOcean's free monitoring has a disk alert; set it at 80%.
   By hand: `df -h / && docker system df`.
 - **Jobs**: `sudo tail -50 /var/log/travel-jobs.log`.
+
+- **Logs go after 14 days**, as the privacy page says: `deploy/trim-logs.sh`,
+  once a day, for `/var/log/travel-*.log` and what Vagemo's own containers
+  print (the access log among it). It touches no other site's logs. On a
+  droplet set up before it existed, once:
+
+  ```sh
+  echo '10 4 * * * root cd /opt/travel && deploy/trim-logs.sh >> /var/log/travel-jobs.log 2>&1' | sudo tee -a /etc/cron.d/travel
+  sudo rm -f /etc/logrotate.d/travel
+  cd /opt/travel && sudo deploy/trim-logs.sh && echo done
+  ```
 
 ### 7. The database account
 
