@@ -1971,6 +1971,7 @@ from .models_lists import (  # noqa: E402,F401
     ListMember,
     ListVote,
 )
+from .models_packing import PackingItem, PackingList  # noqa: E402, F401
 from .models_push import PushSubscription  # noqa: E402, F401
 from .models_seasons import Destination, SeasonNote  # noqa: E402,F401
 from .models_social import (  # noqa: E402,F401

@@ -38,6 +38,7 @@ from . import (
     mcp_auth,
     notify,
     overlaps,
+    packing,
     pagedata,
     plans_view,
     present,
@@ -412,6 +413,8 @@ def stay_detail(request, pk):
     elif level == access.Level.FULL:
         shared = services.shared_bookings(stay)
         props["bookings"] = [pagedata.booking_row(b, readonly=True) for b in shared] or None
+    if owner and switches.on(user, "packing"):
+        props["packing"] = packing.card(user, stay=stay)
     return render_page(request, "plans/Stay", props, title=props["stay"]["heading"])
 
 

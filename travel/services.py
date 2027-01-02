@@ -35,7 +35,17 @@ from .forms import (
 )
 from .geo import haversine_km
 from .known import ORDER, known_people
-from .models import Booking, Change, Event, Expense, KnownPlace, Person, Stay, Trip
+from .models import (
+    Booking,
+    Change,
+    Event,
+    Expense,
+    KnownPlace,
+    PackingList,
+    Person,
+    Stay,
+    Trip,
+)
 from .plain import plain
 
 log = logging.getLogger(__name__)
@@ -209,6 +219,9 @@ def delete(user, obj, channel: str = "web") -> str:
         before["linked"] = {
             "bookings": list(obj.bookings.filter(owner=user).values_list("pk", flat=True)),
             "expenses": list(obj.expenses.filter(owner=user).values_list("pk", flat=True)),
+            "packing": list(
+                PackingList.objects.filter(owner=user, stay=obj).values_list("pk", flat=True)
+            ),
         }
     with transaction.atomic():
         _log(user, channel, Change.Action.DELETE, obj, before, None)
@@ -393,6 +406,9 @@ def undo(user, change: Change, channel: str = "web") -> dict:
                 ).update(stay=obj)
                 Expense.objects.filter(
                     owner=user, pk__in=linked.get("expenses", []), stay=None
+                ).update(stay=obj)
+                PackingList.objects.filter(
+                    owner=user, pk__in=linked.get("packing", []), stay=None, trip=None
                 ).update(stay=obj)
             result = {"undone": change.action, "kind": change.kind, "id": obj.pk}
         change.undone_at = timezone.now()

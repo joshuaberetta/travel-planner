@@ -61,6 +61,7 @@ FEATURES = (
     Feature("lines", _l("Lines"), _l("Your plans and friends' as routes side by side.")),
     Feature("where_next", _l("Where next"), _l("Ideas for a gap in your plans, by season.")),
     Feature("whats_on", _l("What's on"), _l("Events and meetups where you will be.")),
+    Feature("packing", _l("Packing lists"), _l("What to take along, ticked off as you pack.")),
     # Seen only in the back office, which is in English.
     Feature("claims", "Insurance claims", "Policies, claims and their documents.", INVITED),
     Feature("boards", "Handoff boards", "Boards for an outside agent, and open threads.", INVITED),

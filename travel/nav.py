@@ -54,6 +54,7 @@ SECTIONS = [
         ("todo_", "vaccine_", "visa_"),
         "plan",
     ),
+    ("packing", _l("Packing lists"), "pack", "packing", [], ("packing_",), "plan"),
     (
         "money",
         _l("Money"),
@@ -114,6 +115,7 @@ SECTIONS = [
 # Sections, and tabs within one, with a switch of their own (travel/switches.py).
 SECTION_SWITCH = {
     "money": "money",
+    "packing": "packing",
     "whats_on": "whats_on",
     "history": "history",
     "threads": "boards",

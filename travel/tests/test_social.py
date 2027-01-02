@@ -809,6 +809,7 @@ class MenuTests(Base):
                 "trips",
                 "bookings",
                 "todo",
+                "packing",
                 "whats_on",
                 "ideas",
                 "overlaps",

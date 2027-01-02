@@ -1286,6 +1286,15 @@ msgstr "يمكن أن تحتوي القائمة على %(max)s فكرة على �
 msgid "A list can have %(max)s people at most."
 msgstr "يمكن أن تضم القائمة %(max)s شخصًا على الأكثر."
 
+#: travel/packing.py
+#, python-format
+msgid "A list holds up to %(most)d things."
+msgstr "تتسع القائمة لما يصل إلى %(most)d شيء."
+
+#: travel/packing.py
+msgid "A list is for a trip or for a stay, not both."
+msgstr "القائمة لرحلة أو لإقامة، لا لكلتيهما."
+
 #: travel/guides.py
 msgid "A little history"
 msgstr "لمحة تاريخية"
@@ -2254,6 +2263,10 @@ msgstr "طعام الشارع في بانكوك، ومعابد شيانغ ماي
 msgid "Bangladesh"
 msgstr "بنغلاديش"
 
+#: travel/packing.py
+msgid "Bank cards"
+msgstr "بطاقات مصرفية"
+
 #: travel/countries.py
 msgid "Barbados"
 msgstr "بربادوس"
@@ -2897,6 +2910,10 @@ msgstr "مغلقة"
 msgid "Closed. Its link no longer works."
 msgstr "أُغلقت. لم يعد رابطها يعمل."
 
+#: travel/models_packing.py
+msgid "Clothes"
+msgstr "ملابس"
+
 #: travel/seasons_data.py
 msgid "Cloud forest, volcanoes and two coasts, with sloths and toucans along the way."
 msgstr "غابات سحابية وبراكين وساحلان، مع حيوانات الكسلان وطيور الطوقان على الطريق."
@@ -3386,7 +3403,7 @@ msgstr "يلزم الآن"
 msgid "Do soon"
 msgstr "يلزم قريبًا"
 
-#: travel/models.py
+#: travel/models.py travel/models_packing.py
 msgid "Documents"
 msgstr "الوثائق"
 
@@ -3663,6 +3680,10 @@ msgstr "السلفادور"
 #: travel/held_visas.py travel/visa_checks.py
 msgid "Electronic travel authorisation"
 msgstr "تصريح سفر إلكتروني"
+
+#: travel/models_packing.py
+msgid "Electronics"
+msgstr "إلكترونيات"
 
 #: templates/account/signup.html travel/models_board.py
 msgid "Email"
@@ -4314,6 +4335,10 @@ msgstr "حدّد التاريخين معًا أو لا تحدّد أيًّا م�
 msgid "Give both: how many at the table, and how many of them you treated."
 msgstr "اذكر الاثنين: كم كان على الطاولة، وكم منهم دعوتَ."
 
+#: travel/packing.py
+msgid "Give it a name."
+msgstr "أعطها اسمًا."
+
 #: travel/bucket.py
 msgid "Give the adventure a place before putting it on dates."
 msgstr "حدّد مكانًا للمغامرة قبل تحديد تواريخ لها."
@@ -4695,6 +4720,11 @@ msgstr "المدة التي تريد قضاءها في السفر، إن لم ت
 #: travel/forms.py
 msgid "How many at the table, you included"
 msgstr "كم كان على الطاولة، وأنت منهم"
+
+#: travel/packing.py
+#, python-format
+msgid "How many is a number from 1 to %(most)d."
+msgstr "الكمية رقم من 1 إلى %(most)d."
 
 #: travel/forms.py
 msgid "How many of them you treated"
@@ -6300,6 +6330,10 @@ msgstr "لا توجد قائمة كهذه."
 msgid "No such option."
 msgstr "تعذّر العثور على هذا الخيار."
 
+#: travel/packing.py
+msgid "No such packing list."
+msgstr "لا توجد قائمة أمتعة كهذه."
+
 #: travel/services.py
 msgid "No such person."
 msgstr "تعذّر العثور على هذا الشخص."
@@ -6320,7 +6354,7 @@ msgstr "لا يوجد إيصال كهذا."
 msgid "No such repayment on this loan."
 msgstr "لا يوجد سداد كهذا لهذا القرض."
 
-#: travel/services.py
+#: travel/packing.py travel/services.py
 msgid "No such stay."
 msgstr "تعذّر العثور على هذه الإقامة."
 
@@ -6340,7 +6374,7 @@ msgstr "لا توجد نصيحة كهذه."
 msgid "No such trip label in this pot."
 msgstr "لا توجد تسمية رحلة كهذه في هذا الصندوق."
 
-#: travel/group.py travel/trips.py travel/views_group.py
+#: travel/group.py travel/packing.py travel/trips.py travel/views_group.py
 msgid "No such trip."
 msgstr "تعذّر العثور على هذه الرحلة."
 
@@ -6609,6 +6643,10 @@ msgstr "لم يتحقق شيء هنا من المدة التي يسمح بها �
 #, python-format
 msgid "Nothing is planned or dated yet. Say you'd join, or that it isn't for you: %(url)s"
 msgstr "لا شيء مخطط أو محدد التاريخ بعد. قل إنك ستنضم، أو إنها لا تناسبك: %(url)s"
+
+#: travel/packing.py
+msgid "Nothing is ticked on a template."
+msgstr "لا توضع علامات في القالب."
 
 #: travel/pagedata_detail.py
 msgid "Nothing noted yet."
@@ -7024,8 +7062,8 @@ msgid "Originals are accepted untranslated if they can be read."
 msgstr "تُقبل المستندات الأصلية دون ترجمة إذا كانت مقروءة."
 
 #: travel/booking_types.py travel/held_visas.py travel/models.py
-#: travel/models_board.py travel/models_claims.py travel/models_whatson.py
-#: travel/pagedata_people.py
+#: travel/models_board.py travel/models_claims.py travel/models_packing.py
+#: travel/models_whatson.py travel/pagedata_people.py
 msgid "Other"
 msgstr "أخرى"
 
@@ -7086,6 +7124,10 @@ msgstr "صار مستحقاً لك من جديد."
 #: travel/views_claims.py
 msgid "Packet"
 msgstr "ملف المطالبة"
+
+#: travel/nav.py travel/switches.py travel/views_packing.py
+msgid "Packing lists"
+msgstr "قوائم الأمتعة"
 
 #: travel/models.py
 msgid "Paddle (web)"
@@ -7184,6 +7226,10 @@ msgstr "تاريخ انتهاء جواز السفر"
 #, python-format
 msgid "Passport may be too short for %(place)s"
 msgstr "قد لا تكفي صلاحية جواز السفر من أجل %(place)s"
+
+#: travel/packing.py
+msgid "Passport or ID"
+msgstr "جواز السفر أو الهوية"
 
 #: travel/visa_checks.py
 #, python-format
@@ -7328,6 +7374,10 @@ msgstr "الهاتف"
 #: travel/models_board.py
 msgid "Phone call"
 msgstr "مكالمة هاتفية"
+
+#: travel/packing.py
+msgid "Phone charger"
+msgstr "شاحن الهاتف"
 
 #: travel/models.py
 msgid "Photo, in colour"
@@ -7490,6 +7540,10 @@ msgstr "يُرجى تصحيح الحقول المميزة."
 msgid "Please turn it on in your browser and reload."
 msgstr "يُرجى تفعيله في متصفحك وإعادة تحميل الصفحة."
 
+#: travel/packing.py
+msgid "Plug adapter"
+msgstr "محوّل مقبس"
+
 #: travel/models.py
 msgid "Plus for free"
 msgstr "Plus مجانًا"
@@ -7629,6 +7683,10 @@ msgstr "قُدّم سعر"
 #: travel/vaccines.py
 msgid "Rabies"
 msgstr "داء الكلب"
+
+#: travel/packing.py
+msgid "Rain jacket"
+msgstr "سترة مطر"
 
 #: travel/seasons_data.py
 msgid "Rajasthan"
@@ -8070,6 +8128,10 @@ msgstr "محفوظة"
 #, python-format
 msgid "Saved %(name)s."
 msgstr "تم حفظ %(name)s."
+
+#: travel/views_packing.py
+msgid "Saved as a template. Your list is as it was."
+msgstr "حُفظت كقالب. قائمتك كما كانت."
 
 #: travel/views_social.py travel/views_starred.py
 msgid "Saved to your starred places."
@@ -8527,6 +8589,10 @@ msgstr "تأجيل التذكير، أو تخطي هذه الرحلة، أو ا�
 msgid "Snow"
 msgstr "الثلج"
 
+#: travel/packing.py
+msgid "Socks"
+msgstr "جوارب"
+
 #: travel/countries.py
 msgid "Solomon Islands"
 msgstr "جزر سليمان"
@@ -8576,6 +8642,10 @@ msgstr "أمر خاص بك للقيام به"
 #: travel/views_decide.py
 msgid "Something to decide"
 msgstr "أمر يحتاج إلى قرار"
+
+#: travel/packing.py
+msgid "Something warm"
+msgstr "شيء دافئ"
 
 #: templates/500.html
 msgid "Something went wrong"
@@ -8875,6 +8945,10 @@ msgstr "يمتد الصيف من نوفمبر إلى مارس، جافًا ود�
 msgid "Sunny and mild from November to February. Very hot from April to June, then the monsoon."
 msgstr "مشمس ومعتدل من نوفمبر إلى فبراير. وحار جدًا من أبريل إلى يونيو، ثم تأتي الرياح الموسمية."
 
+#: travel/packing.py
+msgid "Sunscreen"
+msgstr "واقي شمس"
+
 #: travel/seasons.py
 msgid "Surf"
 msgstr "ركوب الأمواج"
@@ -8918,6 +8992,10 @@ msgstr "سوريا"
 #: travel/countries.py
 msgid "São Tomé and Príncipe"
 msgstr "ساو تومي وبرينسيبي"
+
+#: travel/packing.py
+msgid "T-shirts"
+msgstr "قمصان قصيرة الأكمام"
 
 #: travel/handovers.py
 msgid "Table"
@@ -9213,6 +9291,10 @@ msgstr "هذا ليس تاريخًا."
 msgid "That isn't a meetup to join."
 msgstr "هذا ليس لقاءً للانضمام إليه."
 
+#: travel/packing.py
+msgid "That isn't on this list any more."
+msgstr "لم يعد هذا في هذه القائمة."
+
 #: travel/bucket.py
 msgid "That isn't one of your starred places."
 msgstr "هذا ليس من أماكنك المميزة."
@@ -9252,6 +9334,10 @@ msgstr "لم تعد هذه الرسالة موجودة."
 #: travel/group.py
 msgid "That message isn't in this trip."
 msgstr "هذه الرسالة ليست في هذه الرحلة."
+
+#: travel/packing.py
+msgid "That name is too long."
+msgstr "هذا الاسم طويل جدًا."
 
 #: travel/providers.py
 msgid "That one can't be claimed."
@@ -9385,6 +9471,10 @@ msgstr "هذا قبل يوم انضمامك."
 #: travel/push.py
 msgid "That's enough tests for now. Try again in an hour."
 msgstr "يكفي هذا العدد من التجارب الآن. حاول مرة أخرى بعد ساعة."
+
+#: travel/packing.py
+msgid "That's the most lists you can have. Delete one first."
+msgstr "هذا أقصى عدد من القوائم. احذف واحدة أولًا."
 
 #: travel/group.py
 msgid "That's too long: 4,000 characters at most."
@@ -10026,6 +10116,10 @@ msgstr "توجد نتيجة لكل فحص مذكور في الفاتورة"
 msgid "There is no excess."
 msgstr "لا يوجد مبلغ تحمّل."
 
+#: travel/packing.py
+msgid "There is no such group."
+msgstr "لا توجد مجموعة كهذه."
+
 #: travel/claims.py
 msgid "There is nothing of that kind to change on this claim."
 msgstr "لا يوجد شيء من هذا النوع لتغييره في هذه المطالبة."
@@ -10371,6 +10465,10 @@ msgstr "معًا"
 msgid "Togo"
 msgstr "توغو"
 
+#: travel/models_packing.py
+msgid "Toiletries"
+msgstr "أدوات العناية الشخصية"
+
 #: travel/countries.py
 msgid "Tokelau"
 msgstr "توكيلاو"
@@ -10443,6 +10541,10 @@ msgstr[5] "أُزيلت %(count)s إقامة."
 #, python-format
 msgid "Took “%(name)s” off."
 msgstr "أُزيلت «%(name)s»."
+
+#: travel/packing.py
+msgid "Toothbrush and toothpaste"
+msgstr "فرشاة ومعجون أسنان"
 
 #: travel/models.py
 msgid "Totals count your share, and what they owe shows as owed to you. Only you see this: for a list you both see, use a shared pot."
@@ -10624,6 +10726,10 @@ msgstr "لم يُحسم"
 #: templates/legal/privacy.html
 msgid "Undecided plans are private to you, unless you ask named people to compare the options with you: they then see the options and their routes, and nothing else. They never set off overlap emails. A priority about step-free access may say something about your health: it is kept like the rest and sent nowhere, unless you ask for research on a decision. Then the priorities you tick, with each option's places and dates and where you come from and go next, are sent to the AI provider named below; nothing is sent until you press the button."
 msgstr "الخطط غير المحسومة خاصة بك، إلا إذا طلبت من أشخاص محددين أن يقارنوا الخيارات معك: عندها يرون الخيارات ومساراتها ولا شيء غير ذلك. ولا تؤدي أبدًا إلى إرسال رسائل بريد عن التقاطعات. قد تكشف أولوية تتعلق بإمكانية الوصول دون درجات شيئًا عن صحتك: تُحفظ كغيرها ولا تُرسل إلى أي مكان، إلا إذا طلبت بحثًا خاصًا بقرار. عندها تُرسل الأولويات التي تحددها، مع أماكن كل خيار وتواريخه والمكان الذي تأتي منه والذي تقصده بعد ذلك، إلى مزوّد الذكاء الاصطناعي المذكور أدناه؛ ولا يُرسل شيء قبل أن تضغط الزر."
+
+#: travel/packing.py
+msgid "Underwear"
+msgstr "ملابس داخلية"
 
 #: travel/decide.py
 msgid "Undo the choice first, then bring this one back."
@@ -11032,6 +11138,10 @@ msgstr "صيف دافئ رطب من ديسمبر إلى فبراير وشتاء 
 msgid "Was this a check-up, a vaccination or a certificate? Many travel policies don't cover those. Read your policy before you collect anything: Vagemo can't tell you what is covered."
 msgstr "هل كانت الزيارة لفحص دوري أو تطعيم أو شهادة؟ كثير من وثائق تأمين السفر لا تغطي ذلك. اقرأ وثيقة تأمينك قبل أن تجمع أي شيء: لا يستطيع Vagemo أن يخبرك بما تشمله التغطية."
 
+#: travel/packing.py
+msgid "Water bottle"
+msgstr "قارورة ماء"
+
 #: travel/seasons_data.py
 msgid "Waterfalls, glaciers and hot pools, best seen by driving the ring road."
 msgstr "شلالات وأنهار جليدية وينابيع حارة، وأفضل طريقة لرؤيتها القيادة على الطريق الدائري."
@@ -11161,6 +11271,10 @@ msgstr "ما يستخدمونه لهذا اليوم."
 #: travel/forms.py
 msgid "What to do"
 msgstr "ما المطلوب"
+
+#: travel/switches.py
+msgid "What to take along, ticked off as you pack."
+msgstr "ما تأخذه معك، تضع علامة عليه وأنت تحزم أمتعتك."
 
 #: travel/claim_templates.py
 msgid "What travel insurers commonly ask for. Check your own policy."

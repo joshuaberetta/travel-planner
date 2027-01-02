@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import "../../../styles/group.css";
 import { BudgetCard, type BudgetData } from "@/components/Budget";
 import { MoneySummary, type TotalsData } from "@/components/Money";
+import { type PackingData, PackingCard } from "@/components/PackingCard";
 import { Form } from "@/lib/router";
 import { t, T, tn, route } from "../../../i18n";
 import { StayPicks, type StayPick } from "./StayPicks";
@@ -29,10 +30,11 @@ interface Props {
   bookings: BookingData[] | null;
   totals: TotalsData | null;
   budget?: BudgetData | null;
+  packing?: PackingData;
   group?: { shared: boolean; url: string; members: number; plus: boolean };
 }
 
-export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group }: Props) {
+export default function Trip({ trip, urls, legs, steps, travel_after, travel_alone, loose_events, candidates, bookings, totals, budget, group, packing }: Props) {
   // First on a trip with no stays yet, where it is the next thing to do; else last.
   const choose = (
     <>
@@ -90,6 +92,8 @@ export default function Trip({ trip, urls, legs, steps, travel_after, travel_alo
 
       <PageHead level={2} title={t("Your own steps")}><a className="button secondary small" href={urls.add_step}>{t("+ Step")}</a></PageHead>
       {steps.length > 0 ? <Findings list={steps} /> : <p className="muted small">{t("Nothing of your own to do for this trip yet.")}</p>}
+
+      {packing && <PackingCard data={packing} />}
 
       {legs.length > 0 && (
         <>

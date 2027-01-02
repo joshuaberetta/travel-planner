@@ -5,7 +5,18 @@ and do is asked of travel.group, never worked out again here."""
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from . import billing, forms_json, group, group_assistant, notify, pagedata, said, services
+from . import (
+    billing,
+    forms_json,
+    group,
+    group_assistant,
+    notify,
+    packing,
+    pagedata,
+    said,
+    services,
+    switches,
+)
 from .dates import format_dates, write
 from .language import amount
 from .models import Stay
@@ -377,6 +388,8 @@ def page(request, trip, bound=None) -> dict:
             if can_post
             else None
         ),
+        # The viewer's own lists: nobody else on the trip is told of them.
+        "packing": packing.card(user, trip=trip) if switches.on(user, "packing") else None,
         "urls": {
             "self": here,
             "people": url("group_people", trip.code),

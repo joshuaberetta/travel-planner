@@ -1,0 +1,46 @@
+/* Packing lists: rows a thumb can hit, and a box to add in one line. */
+.pk-lists { display: grid; gap: 0.5rem; margin: 0.5rem 0 1rem; padding: 0; list-style: none; }
+.pk-lists li.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 1rem; margin: 0; padding: 0.75rem 1rem; }
+.pk-lists li > div { min-width: 0; overflow-wrap: anywhere; }
+.pk-count { display: inline-flex; align-items: center; gap: 0.5rem; }
+.pk-count progress { width: 5rem; height: 0.5rem; border: 1.5px solid var(--edge); border-radius: 1rem; background: var(--sunken); overflow: hidden; appearance: none; }
+.pk-count progress::-webkit-progress-bar { background: var(--sunken); }
+.pk-count progress::-webkit-progress-value { background: var(--ink); }
+.pk-count progress::-moz-progress-bar { background: var(--ink); }
+.pk-small { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0.5rem 0; }
+.pk-small .pk-lists { flex-basis: 100%; margin: 0; }
+.pk-new { display: grid; gap: 0.75rem; }
+.pk-new label, .pk-edit label, .pk-rename label { display: grid; gap: 0.2rem; margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+main form.pk-new :is(input, select), main form.pk-edit :is(input, select), main form.pk-rename input { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; min-height: 2.75rem; font-size: 1rem; }
+.pk-new .button { justify-self: start; }
+.pk-progress { margin: 0.5rem 0; }
+.pk-progress progress { width: 9rem; }
+.pk-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.5rem; margin: 0.75rem 0 1rem; }
+main form.pk-add :is(input, select, button) { box-sizing: border-box; width: 100%; max-width: none; min-width: 0; min-height: 2.75rem; margin: 0; font-size: 1rem; }
+main form.pk-add .button { width: 2.75rem; display: grid; place-items: center; padding: 0; }
+.pk-add .icon { width: 1.25rem; height: 1.25rem; }
+.pk-group h2 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.pk-group ul { margin: 0; padding: 0; list-style: none; }
+.pk-group li { margin: 0; border-bottom: 1px solid var(--line); }
+.pk-row { display: flex; align-items: center; }
+.pk-row label, .pk-plain { flex: 1; display: flex; align-items: center; gap: 0.75rem; min-width: 0; min-height: 2.9rem; margin: 0; font-size: 1rem; font-weight: 400; }
+.pk-row label { cursor: pointer; }
+.pk-row label > span, .pk-plain { overflow-wrap: anywhere; }
+.pk-many { white-space: nowrap; }
+.pk-plain { display: block; padding-block: 0.7rem; box-sizing: border-box; }
+.pk-row input { flex: none; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--ink); }
+.pk-group .done label > span { color: var(--muted); text-decoration: line-through; }
+.pk-tool { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.pk-tool .icon { width: 1.05rem; height: 1.05rem; }
+.pk-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; padding: 0.25rem 0 0.9rem; }
+.pk-edit label:first-child, .pk-edit .actions { grid-column: 1 / -1; }
+.pk-foot { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.pk-foot details { flex-basis: 100%; }
+.pk-foot summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--accent); font-size: 0.9rem; }
+.pk-rename { display: flex; align-items: end; gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
+.pk-rename label { flex: 1; }
+.pk-rename .button { min-height: 2.75rem; }
+@media (max-width: 480px) {
+  .pk-add { grid-template-columns: minmax(0, 1fr) auto; }
+  main form.pk-add input { grid-column: 1 / -1; }
+}
