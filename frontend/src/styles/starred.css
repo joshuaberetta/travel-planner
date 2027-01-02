@@ -15,6 +15,9 @@
 .st-private { color: var(--muted); }
 .st-been { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; border: 0; padding: 0; margin: 0; }
 .st-been legend { padding: 0; font-size: 0.85rem; }
+/* The two circles: one fixed size beside their words, whatever the form around them does. */
+.tip-form .st-been label { display: inline-flex; flex-direction: row; align-items: center; gap: 0.45rem; width: auto; }
+.tip-form .st-been input[type=radio] { flex: none; box-sizing: border-box; width: 1.15rem; height: 1.15rem; min-width: 0; min-height: 0; margin: 0; padding: 0; }
 .st-list { display: grid; gap: 0.6rem; }
 .st-list > * { margin: 0; }
 .st-add > summary { cursor: pointer; font-weight: 600; }
